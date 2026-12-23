@@ -144,6 +144,7 @@ int main(int argc, char** argv) {
         ptm::LiveControlState control;
         std::mutex control_mutex;
         std::atomic<bool> stop{false};
+        std::atomic<bool> stop_requested{false};
         std::atomic<std::uint64_t> generation{0};
         std::atomic<std::uint64_t> rendered_blocks{0};
 
@@ -238,6 +239,7 @@ int main(int argc, char** argv) {
         });
         server.Post("/api/stop", [&](const httplib::Request&, httplib::Response& response) {
             response.set_content(R"({"stopping":true})", "application/json");
+            stop_requested.store(true, std::memory_order_release);
             stop.store(true, std::memory_order_release);
             server.stop();
         });
@@ -259,7 +261,7 @@ int main(int argc, char** argv) {
                   << " underrun_frames=" << ring.underrun_frames()
                   << " overrun_frames=" << ring.overrun_frames()
                   << " drained=" << (drained ? "true" : "false") << '\n';
-        return (listening || stop.load()) && drained ? 0 : 1;
+        return (listening || stop_requested.load(std::memory_order_acquire)) && drained ? 0 : 1;
     } catch (const std::exception& error) {
         std::cerr << "live GUI error: " << error.what() << '\n';
         return 1;
