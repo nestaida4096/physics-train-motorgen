@@ -110,7 +110,13 @@
                             <TextBlock Grid.Row="3" Text="主電動機数"/><TextBlock x:Name="ProfileMotors" Grid.Row="3" Grid.Column="1"/>
                             <TextBlock Grid.Row="4" Text="主電動機方式"/><TextBlock x:Name="ProfileMotorType" Grid.Row="4" Grid.Column="1"/>
                         </Grid>
-                        <TextBlock Text="この初回接続では読み込み・表示を実装。プロファイルの編集・保存は次の実装単位です。" TextWrapping="Wrap" Opacity="0.7"/>
+                        <TextBlock Text="車両パラメータ編集" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+                        <TextBlock Text="質量 (kg)"/><TextBox x:Name="EditMass"/>
+                        <TextBlock Text="車輪径 (m)"/><TextBox x:Name="EditWheel"/>
+                        <TextBlock Text="歯車比"/><TextBox x:Name="EditGear"/>
+                        <TextBlock Text="主電動機数"/><TextBox x:Name="EditMotorCount"/>
+                        <Button Content="プロファイルを検証して保存" Click="SaveProfile_Click" HorizontalAlignment="Left"/>
+                        <TextBlock x:Name="ProfileSaveStatus" Text="保存したプロファイルはアプリ再起動時に読み込まれます。" TextWrapping="Wrap" Opacity="0.7"/>
                     </StackPanel>
                 </Grid>
                 <Grid x:Name="AudioPage" Visibility="Collapsed">
