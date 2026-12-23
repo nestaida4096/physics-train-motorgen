@@ -76,6 +76,6 @@ Stage 1 reference: [PHASE2_STAGE1_REFERENCE.md](docs/PHASE2_STAGE1_REFERENCE.md)
 
 The cabin model now includes configurable rectangular cabin geometry, source/listener positions, separate left/right ear locations, and direct plus six first-order image-source reflections. Reflected pressures are summed as complex phasors using path-length phase and configurable wall/floor/ceiling pressure-reflection coefficients.
 
-The `ptm_acoustic_report` executable exports per-line spectrum/SPL diagnostics and a deterministic speed/notch sweep to CSV. Example: `./build/ptm_acoustic_report profiles/generic-induction.json acoustic-spectrum.csv acoustic-sweep.csv`.
+The `ptm_acoustic_report` executable exports per-line spectrum/SPL diagnostics to CSV, a log-frequency left/right SPL plot to SVG, and a deterministic sweep across speed, notch, induction/PMSM motor family and all five supported PWM modes. Example: `./build/ptm_acoustic_report profiles/generic-induction.json acoustic-spectrum.csv acoustic-sweep.csv acoustic-spectrum.svg`.
 
 These results are diagnostic spectral lines, not broadband SPL or a playable waveform. The room model is first-order only; it does not include diffuse reverberation, frequency-dependent absorption, scattering, HRTFs or measured cabin impulse responses. Generic source, structural and room parameters are not vehicle calibration. See [PHASE2_STAGE2_REFERENCE.md](docs/PHASE2_STAGE2_REFERENCE.md).
