@@ -1,6 +1,7 @@
 #include "ptm/acoustic_model.hpp"
 #include "ptm/electrical_model.hpp"
 #include "ptm/live_control.hpp"
+#include "ptm/pwm_schedule.hpp"
 #include "ptm/pcm_renderer.hpp"
 #include "ptm/profile.hpp"
 #include "ptm/realtime_audio.hpp"
@@ -22,23 +23,56 @@ namespace {
 constexpr std::uint32_t sample_rate = 48000U;
 constexpr std::size_t block_frames = 480U;
 constexpr std::size_t transition_frames = 128U;
-ptm::PcmAudio render_block(const std::vector<ptm::CabinSpectralLine>& source, double timeline_seconds) {
-    if (source.empty()) {
+constexpr double block_seconds = static_cast<double>(block_frames) / sample_rate;
+void inherit_phases(std::vector<ptm::CabinSpectralLine>& next,
+                   const std::vector<ptm::CabinSpectralLine>& previous) {
+    std::vector<bool> used(previous.size(), false);
+    for (auto& line : next) for (std::size_t i = 0; i < previous.size(); ++i) {
+        if (!used[i] && line.source_kind == previous[i].source_kind &&
+            line.source_label == previous[i].source_label) {
+            line.left_phase_rad = previous[i].left_phase_rad;
+            line.right_phase_rad = previous[i].right_phase_rad;
+            used[i] = true; break;
+        }
+    }
+}
+void set_slopes(std::vector<ptm::CabinSpectralLine>& current,
+                const std::vector<ptm::CabinSpectralLine>& next) {
+    std::vector<bool> used(next.size(), false);
+    for (auto& line : current) {
+        line.frequency_slope_hz_per_second = 0.0;
+        for (std::size_t i = 0; i < next.size(); ++i) {
+            if (!used[i] && line.source_kind == next[i].source_kind &&
+                line.source_label == next[i].source_label) {
+                line.frequency_slope_hz_per_second =
+                    (next[i].frequency_hz - line.frequency_hz) / block_seconds;
+                used[i] = true; break;
+            }
+        }
+    }
+}
+void advance_phases(std::vector<ptm::CabinSpectralLine>& lines) {
+    for (auto& line : lines) {
+        const double advance = 2.0 * std::numbers::pi *
+            (line.frequency_hz * block_seconds +
+             0.5 * line.frequency_slope_hz_per_second * block_seconds * block_seconds);
+        line.left_phase_rad = std::remainder(line.left_phase_rad + advance, 2.0 * std::numbers::pi);
+        line.right_phase_rad = std::remainder(line.right_phase_rad + advance, 2.0 * std::numbers::pi);
+        line.frequency_hz += line.frequency_slope_hz_per_second * block_seconds;
+        line.frequency_slope_hz_per_second = 0.0;
+    }
+}
+ptm::PcmAudio render_block(const std::vector<ptm::CabinSpectralLine>& lines) {
+    if (lines.empty()) {
         ptm::PcmAudio silence;
         silence.sample_rate_hz = sample_rate;
         silence.bits_per_sample = 16U;
         silence.interleaved_samples.assign(block_frames * 2U, 0);
         return silence;
     }
-    auto lines = source;
-    for (auto& line : lines) {
-        const double phase_advance = 2.0 * std::numbers::pi * line.frequency_hz * timeline_seconds;
-        line.left_phase_rad += phase_advance;
-        line.right_phase_rad += phase_advance;
-    }
     ptm::PcmRenderConfig config;
     config.sample_rate_hz = sample_rate;
-    config.duration_seconds = static_cast<double>(block_frames) / sample_rate;
+    config.duration_seconds = block_seconds;
     config.fade_in_seconds = 0.0;
     config.fade_out_seconds = 0.0;
     config.bits_per_sample = 16U;
@@ -58,7 +92,7 @@ std::vector<ptm::StereoFrame> to_frames(const ptm::PcmAudio& pcm) {
 int main(int argc, char** argv) {
     if (argc == 2 && std::string(argv[1]) == "--help") {
         std::cout << "usage: ptm_live_play <profile.json> [sample_rate_hz=48000]\n"
-                  << "commands: speed=20 accel=0 notch=0.7 mode=motoring|coast|brake; quit\n";
+                  << "commands: master=EB|B8..B1|N|P1..P5; speed=20; quit\n";
         return 0;
     }
     if (argc < 2 || argc > 3) {
@@ -74,6 +108,8 @@ int main(int argc, char** argv) {
         ptm::SpscAudioRingBuffer ring(16384U);
         ptm::RealtimeAudioDevice device(ring, sample_rate);
         ptm::LiveControlState control;
+        const ptm::PwmSchedule pwm_schedule{};
+        ptm::PwmMode pwm_mode = ptm::PwmMode::Asynchronous;
         std::mutex control_mutex;
         std::atomic<bool> stop{false};
         std::atomic<std::uint64_t> generation{0};
@@ -89,10 +125,26 @@ int main(int argc, char** argv) {
             { std::lock_guard<std::mutex> lock(control_mutex); snapshot = control; }
             const auto state = electrical.evaluate({snapshot.vehicle_speed_mps, snapshot.acceleration_mps2,
                                                     snapshot.notch, snapshot.mode}, timeline);
-            active_lines = acoustic.evaluate(state, profile.motor, profile.inverter);
-            auto frames = to_frames(render_block(active_lines, timeline));
+            const auto selected = ptm::select_pwm_schedule(pwm_schedule, state.electrical_frequency_hz, pwm_mode);
+            auto inverter = profile.inverter;
+            inverter.pwm_mode = selected.mode;
+            inverter.carrier_frequency_hz = selected.carrier_frequency_hz;
+            auto lines = acoustic.evaluate(state, profile.motor, inverter);
+            inherit_phases(lines, active_lines);
+            const auto next_state = electrical.evaluate({snapshot.vehicle_speed_mps, snapshot.acceleration_mps2,
+                                                         snapshot.notch, snapshot.mode}, timeline + block_seconds);
+            const auto next_pwm = ptm::select_pwm_schedule(pwm_schedule, next_state.electrical_frequency_hz, selected.mode);
+            auto next_inverter = profile.inverter;
+            next_inverter.pwm_mode = next_pwm.mode;
+            next_inverter.carrier_frequency_hz = next_pwm.carrier_frequency_hz;
+            const auto next_lines = acoustic.evaluate(next_state, profile.motor, next_inverter);
+            set_slopes(lines, next_lines);
+            auto frames = to_frames(render_block(lines));
+            advance_phases(lines);
             const auto written = ring.write(frames.data(), frames.size());
             queued += written;
+            active_lines = std::move(lines);
+            pwm_mode = next_pwm.mode;
             timeline += static_cast<double>(written) / sample_rate;
         }
         if (queued < 4096U) throw std::runtime_error("unable to prefill live audio ring");
@@ -123,17 +175,32 @@ int main(int argc, char** argv) {
               current_generation = generation.load(std::memory_order_acquire); }
             const auto state = electrical.evaluate({snapshot.vehicle_speed_mps, snapshot.acceleration_mps2,
                                                     snapshot.notch, snapshot.mode}, timeline);
-            auto lines = acoustic.evaluate(state, profile.motor, profile.inverter);
-            auto frames = to_frames(render_block(lines, timeline));
+            const auto selected = ptm::select_pwm_schedule(pwm_schedule, state.electrical_frequency_hz, pwm_mode);
+            auto inverter = profile.inverter;
+            inverter.pwm_mode = selected.mode;
+            inverter.carrier_frequency_hz = selected.carrier_frequency_hz;
+            auto lines = acoustic.evaluate(state, profile.motor, inverter);
+            inherit_phases(lines, active_lines);
+            const auto next_state = electrical.evaluate({snapshot.vehicle_speed_mps, snapshot.acceleration_mps2,
+                                                         snapshot.notch, snapshot.mode}, timeline + block_seconds);
+            const auto next_pwm = ptm::select_pwm_schedule(pwm_schedule, next_state.electrical_frequency_hz, selected.mode);
+            auto next_inverter = profile.inverter;
+            next_inverter.pwm_mode = next_pwm.mode;
+            next_inverter.carrier_frequency_hz = next_pwm.carrier_frequency_hz;
+            const auto next_lines = acoustic.evaluate(next_state, profile.motor, next_inverter);
+            set_slopes(lines, next_lines);
+            auto frames = to_frames(render_block(lines));
             if (seen_generation != UINT64_MAX && current_generation != seen_generation) {
-                auto old_frames = to_frames(render_block(active_lines, timeline));
+                auto old_frames = to_frames(render_block(active_lines));
                 ptm::crossfade_stereo_frames(old_frames.data(), frames.data(), blended.data(), transition_frames);
                 std::copy(blended.begin(), blended.begin() + static_cast<std::ptrdiff_t>(transition_frames), frames.begin());
             }
             if (ring.write(frames.data(), frames.size()) != frames.size()) continue;
+            advance_phases(lines);
             active_lines = std::move(lines);
+            pwm_mode = next_pwm.mode;
             seen_generation = current_generation;
-            timeline += static_cast<double>(block_frames) / sample_rate;
+            timeline += block_seconds;
             ++rendered_blocks;
         }
         input_thread.join();
