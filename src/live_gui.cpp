@@ -232,11 +232,14 @@ int main(int argc, char** argv) {
             runtime_inverter.carrier_frequency_hz = snapshot.pwm_mode == ptm::PwmMode::Synchronous
                 ? std::max(1.0, operating.electrical_frequency_hz) * snapshot.pulse_ratio
                 : snapshot.carrier_frequency_hz;
-            active_lines = acoustic.evaluate(operating, profile.motor, runtime_inverter);
-            auto frames = to_frames(render_block(active_lines));
+            auto lines = acoustic.evaluate(operating, profile.motor, runtime_inverter);
+            if (!active_lines.empty()) inherit_continuous_phases(lines, active_lines);
+            auto frames = to_frames(render_block(lines));
             const auto written = ring.write(frames.data(), frames.size());
             queued += written;
-            if (written == frames.size()) advance_continuous_phases(active_lines);
+            if (written == frames.size())
+                advance_continuous_phases(lines, active_lines.empty() ? nullptr : &active_lines);
+            active_lines = std::move(lines);
             timeline += static_cast<double>(written) / sample_rate;
         }
         if (queued < 4096U) throw std::runtime_error("unable to prefill live audio ring");
