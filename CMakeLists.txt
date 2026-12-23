@@ -11,6 +11,7 @@ add_library(ptm_core
     src/electrical_model.cpp
     src/acoustic_model.cpp
     src/acoustic_analysis.cpp
+    src/pcm_renderer.cpp
 )
 target_include_directories(ptm_core PUBLIC include)
 target_compile_features(ptm_core PUBLIC cxx_std_20)
@@ -27,6 +28,9 @@ target_link_libraries(ptm_simulate PRIVATE ptm_core)
 add_executable(ptm_acoustic_report src/acoustic_report.cpp)
 target_link_libraries(ptm_acoustic_report PRIVATE ptm_core)
 
+add_executable(ptm_render_wav src/render_wav.cpp)
+target_link_libraries(ptm_render_wav PRIVATE ptm_core)
+
 if(PTM_BUILD_TESTS)
   enable_testing()
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
@@ -40,5 +44,8 @@ if(PTM_BUILD_TESTS)
   add_executable(ptm_phase2_acoustic_tests tests/phase2_acoustic_tests.cpp)
   target_link_libraries(ptm_phase2_acoustic_tests PRIVATE ptm_core)
   add_test(NAME ptm_phase2_acoustic_tests COMMAND ptm_phase2_acoustic_tests)
+  add_executable(ptm_phase3_pcm_tests tests/phase3_pcm_tests.cpp)
+  target_link_libraries(ptm_phase3_pcm_tests PRIVATE ptm_core)
+  add_test(NAME ptm_phase3_pcm_tests COMMAND ptm_phase3_pcm_tests)
   add_test(NAME ptm_profile_schema_parity COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/test_profile_schema.py ${CMAKE_SOURCE_DIR} $<TARGET_FILE:ptm_simulate>)
 endif()
