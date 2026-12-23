@@ -24,13 +24,13 @@ int main() {
                 "producer crossfade transitions linearly without a first-frame jump");
 
         ptm::AudioBlockCrossfader block_fader(4U);
-        ptm::StereoFrame old_block[8]{};
-        ptm::StereoFrame new_block[8];
-        for (auto& frame : new_block) frame = {1.0F, -1.0F};
-        block_fader.process(old_block, 8U);
-        block_fader.process(new_block, 8U);
-        require(new_block[0].left == 0.0F && new_block[1].left > 0.0F &&
-                new_block[3].left == 1.0F && new_block[4].left == 1.0F,
+        ptm::StereoFrame transition_old[8]{};
+        ptm::StereoFrame transition_new[8];
+        for (auto& frame : transition_new) frame = {1.0F, -1.0F};
+        block_fader.process(transition_old, 8U);
+        block_fader.process(transition_new, 8U);
+        require(transition_new[0].left == 0.0F && transition_new[1].left > 0.0F &&
+                transition_new[3].left == 1.0F && transition_new[4].left == 1.0F,
                 "block crossfader smooths producer-side parameter transition");
 
         ptm::SpscAudioRingBuffer ring(8U);
