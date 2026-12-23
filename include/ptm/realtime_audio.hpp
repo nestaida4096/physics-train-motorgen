@@ -1,6 +1,7 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <atomic>
 #include <memory>
 
 namespace ptm {
@@ -29,10 +30,10 @@ private:
     const std::size_t capacity_;
     const std::size_t mask_;
     std::unique_ptr<StereoFrame[]> storage_;
-    alignas(64) std::uint64_t write_index_{0};
-    alignas(64) std::uint64_t read_index_{0};
-    alignas(64) std::uint64_t underrun_frames_{0};
-    alignas(64) std::uint64_t overrun_frames_{0};
+    alignas(64) std::atomic<std::uint64_t> write_index_{0};
+    alignas(64) std::atomic<std::uint64_t> read_index_{0};
+    alignas(64) std::atomic<std::uint64_t> underrun_frames_{0};
+    alignas(64) std::atomic<std::uint64_t> overrun_frames_{0};
 };
 
 class RealtimeAudioDevice {
