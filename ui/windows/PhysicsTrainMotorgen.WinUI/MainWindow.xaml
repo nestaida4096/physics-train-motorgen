@@ -12,10 +12,10 @@
                         PaneDisplayMode="Left" IsPaneOpen="True" OpenPaneLength="260"
                         SelectionChanged="NavigationView_SelectionChanged">
             <NavigationView.MenuItems>
-                <NavigationViewItem Content="運転台" Tag="cab" Icon="Train" />
-                <NavigationViewItem Content="PWMデータ" Tag="pwm" Icon="Edit" />
-                <NavigationViewItem Content="車両プロファイル" Tag="profile" Icon="Library" />
-                <NavigationViewItem Content="音声診断" Tag="audio" Icon="Audio" />
+                <NavigationViewItem Content="運転台" Tag="cab" />
+                <NavigationViewItem Content="PWMデータ" Tag="pwm" />
+                <NavigationViewItem Content="車両プロファイル" Tag="profile" />
+                <NavigationViewItem Content="音声診断" Tag="audio" />
             </NavigationView.MenuItems>
             <NavigationView.Content>
                 <TextBlock Text="VVVF Motor Sound Simulator" Margin="16" FontSize="18" FontWeight="SemiBold" />
