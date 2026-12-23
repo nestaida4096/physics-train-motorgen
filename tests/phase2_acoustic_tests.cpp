@@ -107,17 +107,23 @@ int main() {
 
         const auto spectrum_path = std::filesystem::temp_directory_path() / "ptm-phase2-spectrum-test.csv";
         const auto sweep_path = std::filesystem::temp_directory_path() / "ptm-phase2-sweep-test.csv";
+        const auto svg_path = std::filesystem::temp_directory_path() / "ptm-phase2-spectrum-test.svg";
         ptm::write_acoustic_spectrum_csv(spectrum_path, reflected);
+        ptm::write_acoustic_spectrum_svg(svg_path, reflected);
         const auto sweep_rows = ptm::write_acoustic_parameter_sweep_csv(
             sweep_path, profile, {10.0, 20.0}, {0.5, 1.0});
         require(sweep_rows > 0, "parameter sweep emits rows");
         std::ifstream spectrum_file(spectrum_path);
         std::ifstream sweep_file(sweep_path);
+        std::ifstream svg_file(svg_path);
         std::string spectrum_header, sweep_header;
         std::getline(spectrum_file, spectrum_header);
         std::getline(sweep_file, sweep_header);
         require(spectrum_header.find("left_spl_db") != std::string::npos,
                 "spectrum CSV exposes SPL diagnostics");
+        std::string svg_header;
+        std::getline(svg_file, svg_header);
+        require(svg_header.find("<svg") != std::string::npos, "SVG spectrum visualization is generated");
         require(sweep_header.find("speed_mps") != std::string::npos &&
                 sweep_header.find("motor_type") != std::string::npos &&
                 sweep_header.find("pwm_mode") != std::string::npos,
@@ -128,6 +134,7 @@ int main() {
         initial_sweep_file.close();
         sweep_file.close();
         spectrum_file.close();
+        svg_file.close();
         const auto repeat_rows = ptm::write_acoustic_parameter_sweep_csv(
             sweep_path, profile, {10.0, 20.0}, {0.5, 1.0});
         std::ifstream repeated_sweep_file(sweep_path);
@@ -138,6 +145,7 @@ int main() {
         repeated_sweep_file.close();
         std::filesystem::remove(spectrum_path);
         std::filesystem::remove(sweep_path);
+        std::filesystem::remove(svg_path);
 
         std::cout << "Phase 2 Stage 2 acoustics/diagnostics/sweep tests passed\n";
         return 0;
