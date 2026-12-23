@@ -1,0 +1,81 @@
+<Window
+    x:Class="PhysicsTrainMotorgen.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Physics Train Motorgen">
+    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="260" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <NavigationView Grid.Column="0" IsBackButtonVisible="Collapsed" IsSettingsVisible="False"
+                        PaneDisplayMode="Left" IsPaneOpen="True" OpenPaneLength="260"
+                        SelectionChanged="NavigationView_SelectionChanged">
+            <NavigationView.MenuItems>
+                <NavigationViewItem Content="運転台" Tag="cab" Icon="Train" />
+                <NavigationViewItem Content="PWMデータ" Tag="pwm" Icon="Edit" />
+                <NavigationViewItem Content="車両プロファイル" Tag="profile" Icon="Library" />
+                <NavigationViewItem Content="音声診断" Tag="audio" Icon="Audio" />
+            </NavigationView.MenuItems>
+            <NavigationView.Content>
+                <TextBlock Text="VVVF Motor Sound Simulator" Margin="16" FontSize="18" FontWeight="SemiBold" />
+            </NavigationView.Content>
+        </NavigationView>
+        <ScrollViewer Grid.Column="1">
+            <StackPanel Spacing="20" Padding="32" MaxWidth="1000" HorizontalAlignment="Left">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="運転台" Style="{ThemeResource TitleTextBlockStyle}" />
+                    <TextBlock Text="Master controller / traction and braking" Opacity="0.65" />
+                </StackPanel>
+                <InfoBar IsOpen="True" Severity="Informational"
+                         Title="Native UI prototype"
+                         Message="This WinUI shell is not yet connected to the simulation/audio engine." />
+                <Border Padding="20" CornerRadius="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="マスコン" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                        <UniformGrid Columns="5" HorizontalAlignment="Stretch">
+                            <Button Content="EB" Tag="EB" Click="Controller_Click" />
+                            <Button Content="B8" Tag="B8" Click="Controller_Click" />
+                            <Button Content="B7" Tag="B7" Click="Controller_Click" />
+                            <Button Content="B6" Tag="B6" Click="Controller_Click" />
+                            <Button Content="B5" Tag="B5" Click="Controller_Click" />
+                            <Button Content="B4" Tag="B4" Click="Controller_Click" />
+                            <Button Content="B3" Tag="B3" Click="Controller_Click" />
+                            <Button Content="B2" Tag="B2" Click="Controller_Click" />
+                            <Button Content="B1" Tag="B1" Click="Controller_Click" />
+                            <Button Content="N" Tag="N" Click="Controller_Click" />
+                            <Button Content="P1" Tag="P1" Click="Controller_Click" />
+                            <Button Content="P2" Tag="P2" Click="Controller_Click" />
+                            <Button Content="P3" Tag="P3" Click="Controller_Click" />
+                            <Button Content="P4" Tag="P4" Click="Controller_Click" />
+                            <Button Content="P5" Tag="P5" Click="Controller_Click" />
+                        </UniformGrid>
+                        <TextBlock x:Name="SelectedController" Text="選択位置: P3" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Padding="20" CornerRadius="12"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="速度" Opacity="0.65" />
+                            <TextBlock Text="0.0 km/h" FontSize="32" FontWeight="SemiBold" />
+                            <TextBlock Text="車両運動モデル接続待ち" Opacity="0.65" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="1" Padding="20" CornerRadius="12"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="PWMモード" Opacity="0.65" />
+                            <TextBlock Text="非同期PWM" FontSize="24" FontWeight="SemiBold" />
+                            <TextBlock Text="スケジュール連携待ち" Opacity="0.65" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Window>
