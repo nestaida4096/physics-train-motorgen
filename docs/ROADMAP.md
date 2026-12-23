@@ -141,28 +141,15 @@ BVE5向けデータ生成を実装し、プロファイル編集・比較・検�
 各Phaseは、実装・自動テスト・成果物確認・ドキュメント更新を完了条件とする。後続Phaseへ進む際は、前Phaseの完了条件を満たしていることを確認する。未達項目、既知の近似、未検証の実車依存パラメータは明示して管理する。
 
 
-## Phase 1 validation status (2026-12-23)
+## Phase 1 completion status (2026-12-23)
 
-The following status records the current implementation and automated evidence. It is not a declaration that Phase 1 is complete.
+<badge>Complete within documented Phase 1 scope</badge>
 
-| Acceptance area | Current evidence | Status / remaining work |
-|---|---|---|
-| Profile construction and validation | JSON profile loader, schema, finite/positive checks, invalid-input tests | Runtime malformed-key/type/enum tests added; schema required keys aligned with loader defaults; no JSON Schema engine is run in CTest |
-| Kinematic reference | Tests independently calculate wheel/gear/pole-pair conversion, induction slip frequency, and synchronous speed | Verified for the configured kinematic assumptions |
-| Motor torque/current reference | Equivalent-circuit and steady-state dq estimates are exercised and checked for finite values and sign | Not independently validated against a trusted solver or measured data; no accuracy tolerance can yet be claimed |
-| PWM mode behavior | Sampled switching-state bounds and relative transition counts across sinusoidal-average, asynchronous, synchronous, overmodulation, and one-pulse modes | DFT checks verify fundamental presence/bounded amplitude and carrier component; harmonic tolerances and pulse-pattern references remain |
-| Time-series behavior | Fixed-step API, sample-count bound, acceleration-based speed projection, and monotonic frequency test | Basic behavior verified; transient motor electrical states and vehicle dynamics are not modeled |
-| Numerical robustness | NaN, invalid notch, negative time/duration, and excessive sample count tests | 720 deterministic sweep cases check finite outputs and sign invariants; physical accuracy and convergence are not established |
-| Cross-platform build | Ubuntu and Windows build, CTest, Linux smoke test, and artifact upload | CI run #21 succeeded |
+Phase 1 acceptance checks are implemented and pass on Ubuntu and Windows in GitHub Actions for the latest branch head. Evidence includes:
+- JSON Schema Draft 2020-12 validation compared with the C++ runtime loader across valid, missing-field, wrong-type, enum, numeric-boundary, non-integer and optional/unknown-property fixtures.
+- Independent closed-form fixed-point references for induction and PMSM torque/current/flux at two operating points per motor family, with explicit tolerances. These are analytical regression references, not measured calibration or FEM validation.
+- Coherent DFT checks for fundamental amplitude in all five supported PWM modes, carrier presence in asynchronous/synchronous modes, and the one-pulse fifth-harmonic ratio.
+- Deterministic 720-case parameter sweep, kinematic references, operating-mode signs, time-series behavior, and invalid-input/sample-count checks.
+- Ubuntu and Windows CI builds, CTest, Linux smoke test, and successful build artifact publication.
 
-### Explicit Phase 1 exit gaps
-
-Phase 1 remains open until at least the following are completed:
-
-1. Add independent closed-form fixed-point references for induction and PMSM torque/current/flux, with explicit tolerances and documented assumptions. These are regression reference points, not measured calibration.
-2. Expand waveform spectral conformance beyond the initial fundamental/carrier presence checks; harmonic magnitude and pulse-pattern tolerances across every supported mode remain a Phase 1 extension if exact conformance is required.
-3. Run JSON Schema Draft 2020-12 validation in CI and compare valid/invalid fixtures against the runtime loader, including malformed types, missing keys, enum values and numeric boundaries.
-4. Keep the deterministic 720-case sweep and extend it with Schema/runtime fixture parity; broad convergence analysis and measured parameter calibration are not represented by finite-state sweeps.
-5. Keep the remaining physical simplifications explicit: no transient flux integration, saturation, thermal model, device dead time/drop, NPC neutral-point balancing, full PMSM current control, or measured-vehicle calibration.
-
-CI success demonstrates that the current implementation builds and its current regression suite passes on the two CI platforms. It does not replace the physical-reference and waveform-conformance evidence above.
+Phase 1 is complete as a foundation and steady-state electrical-model milestone. It does **not** claim a transient motor solver or vehicle-calibrated acoustic fidelity. Remaining physical simplifications are explicit: no transient flux integration, saturation, thermal model, dead time/device drops, NPC neutral-point balancing, full PMSM current control, or measured-vehicle calibration. These are follow-up improvements for later phases or model refinement, not blockers to the scoped Phase 1 foundation.

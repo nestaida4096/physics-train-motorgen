@@ -42,6 +42,13 @@ int main() {
         "induction current closed-form reference");
     req(std::abs(base.stator_flux_wb - 0.6601171875) < 1e-9,
         "induction flux reference");
+    const auto induction_high = induction.evaluate({40.0, 0.0, 0.7, ptm::OperatingMode::Motoring}, 0.0001);
+    req(std::abs(induction_high.estimated_torque_nm - 238.75810725911145) < 1e-6,
+        "induction high-load torque reference");
+    req(std::abs(induction_high.estimated_current_rms_a - 142.42758591146986) < 1e-6,
+        "induction high-load current reference");
+    req(std::abs(induction_high.stator_flux_wb - 0.45878984375) < 1e-9,
+        "induction high-load flux reference");
 
     req(base.estimated_current_rms_a > 0.0, "IM current");
     req(base.estimated_torque_nm > 0.0, "IM torque");
