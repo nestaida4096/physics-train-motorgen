@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 project(physics_train_motorgen VERSION 0.1.0 LANGUAGES C CXX)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 option(PTM_BUILD_TESTS "Build tests" ON)
 include(FetchContent)
 FetchContent_Declare(json URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz)
