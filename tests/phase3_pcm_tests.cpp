@@ -34,6 +34,11 @@ int main() {
         config.peak_ceiling = 0.9;
         const auto first = ptm::render_stereo_pcm({line}, config);
         const auto second = ptm::render_stereo_pcm({line}, config);
+        auto chirped_line = line;
+        chirped_line.frequency_slope_hz_per_second = 1800.0;
+        const auto chirped = ptm::render_stereo_pcm({chirped_line}, config);
+        require(chirped.interleaved_samples != first.interleaved_samples,
+                "linear frequency ramp changes the rendered waveform");
         require(first.interleaved_samples == second.interleaved_samples,
                 "PCM rendering is deterministic");
         require(first.channels == 2 && first.bits_per_sample == 24 &&
