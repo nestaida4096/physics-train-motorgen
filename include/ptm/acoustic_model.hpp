@@ -93,6 +93,8 @@ struct CabinSpectralLine {
     double right_spl_db{0.0};
     double reflection_gain_left{1.0};
     double reflection_gain_right{1.0};
+    // Linear frequency ramp within one rendered block (Hz/s); zero for static spectra.
+    double frequency_slope_hz_per_second{0.0};
 };
 
 class AcousticModel {
