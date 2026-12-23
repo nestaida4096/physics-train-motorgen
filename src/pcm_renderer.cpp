@@ -38,7 +38,7 @@ double envelope(std::uint64_t i, std::uint64_t count, const PcmRenderConfig& c) 
     double e = 1.0;
     if (c.fade_in_seconds > 0.0 && t < c.fade_in_seconds)
         e = std::min(e, t / c.fade_in_seconds);
-    const double remaining = total - t;
+    const double remaining = static_cast<double>(count - 1U - i) / static_cast<double>(c.sample_rate_hz);
     if (c.fade_out_seconds > 0.0 && remaining < c.fade_out_seconds)
         e = std::min(e, remaining / c.fade_out_seconds);
     return std::clamp(e, 0.0, 1.0);
