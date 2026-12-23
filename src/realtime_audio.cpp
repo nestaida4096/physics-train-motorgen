@@ -1,6 +1,8 @@
 #include "ptm/realtime_audio.hpp"
 #include "miniaudio.h"
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <stdexcept>
 #include <string>
 
@@ -66,11 +68,22 @@ struct RealtimeAudioDevice::Impl {
     }
     static void callback(ma_device* device, void* output, const void*, ma_uint32 frame_count) {
         auto* self = static_cast<Impl*>(device->pUserData);
+        const auto begin = std::chrono::steady_clock::now();
         (void)self->ring.consume(static_cast<StereoFrame*>(output), frame_count);
+        const auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now() - begin).count();
+        const auto duration = elapsed > 0 ? static_cast<std::uint64_t>(elapsed) : 0U;
+        self->callback_count.fetch_add(1U, std::memory_order_relaxed);
+        auto previous = self->max_callback_time_ns.load(std::memory_order_relaxed);
+        while (duration > previous &&
+               !self->max_callback_time_ns.compare_exchange_weak(
+                   previous, duration, std::memory_order_relaxed, std::memory_order_relaxed)) {}
     }
     SpscAudioRingBuffer& ring;
     std::uint32_t sample_rate;
     ma_device device{};
+    std::atomic<std::uint64_t> callback_count{0};
+    std::atomic<std::uint64_t> max_callback_time_ns{0};
     bool initialized{false};
     bool started{false};
 };
@@ -109,5 +122,11 @@ void RealtimeAudioDevice::stop() noexcept {
     }
 }
 bool RealtimeAudioDevice::is_running() const noexcept { return impl_ && impl_->started; }
+std::uint64_t RealtimeAudioDevice::callback_count() const noexcept {
+    return impl_ ? impl_->callback_count.load(std::memory_order_relaxed) : 0U;
+}
+std::uint64_t RealtimeAudioDevice::max_callback_time_ns() const noexcept {
+    return impl_ ? impl_->max_callback_time_ns.load(std::memory_order_relaxed) : 0U;
+}
 
 } // namespace ptm
