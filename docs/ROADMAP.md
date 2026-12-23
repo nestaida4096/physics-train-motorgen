@@ -248,3 +248,23 @@ Artifacts:
 Implement a fixed-capacity SPSC ring buffer and a device callback whose path does not allocate, block, log or acquire locks. Integrate a cross-platform device backend, expose underrun/overrun counters and safe shutdown, and validate the backend-independent streaming path in CI. Hosted CI has no guaranteed physical audio device, so actual speaker playback must remain a manual validation item.
 
 Phase 3 remains in progress until Stage 2 tests, platform builds and documented device validation limits are complete.
+
+
+### Stage 2 software acceptance record (2026-12-23)
+
+The real-time software path passed on both Ubuntu and Windows in push run [#51276165741](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51276165741) and PR run [#51276169787](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51276169787). Configure, Build, Test, platform CLI smoke checks and artifact publication succeeded.
+
+Implemented:
+- Miniaudio 0.11.22 native device abstraction (WASAPI on Windows and available native backends on Linux).
+- Fixed-capacity SPSC ring buffer with lock-free 64-bit atomics, wraparound handling and zero-fill on underrun.
+- Callback path performs bounded frame copies/zero-fill, with no application-level allocation, blocking, logging or mutex acquisition.
+- Underrun/overrun counters, callback count and maximum callback-duration diagnostics.
+- Producer-side same-timeline crossfade helper for click-suppressed state/block transitions.
+- `ptm_realtime_play` finite-render playback CLI; CI checks its help path because hosted runners do not guarantee an audio device.
+- Concurrent SPSC, ordering, wraparound, overrun/underrun and crossfade tests.
+
+Artifacts:
+- [Windows x86_64](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51276169787/artifacts/17638926713)
+- [Linux x86_64](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51276169787/artifacts/17638373463)
+
+**Phase 3 is not yet declared complete.** Physical playback, device selection, audible quality and measured latency still require manual testing on real Windows/Linux audio devices. The current CLI plays a finite pre-rendered operating point; an interactive live driving/control surface and long-duration physical-device stress validation remain future work.
