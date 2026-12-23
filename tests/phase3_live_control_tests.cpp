@@ -27,7 +27,25 @@ int main() {
         try { (void)ptm::parse_live_control("notch=nan", state); }
         catch (const std::invalid_argument&) { rejected = true; }
         require(rejected, "non-finite control rejected");
-        std::cout << "Phase 3 live control tests passed\n";
+        state.carrier_frequency_hz = 4800.0;
+        state.pulse_ratio = 21;
+        state.pwm_mode = ptm::PwmMode::Synchronous;
+        ptm::validate_live_control(state);
+        require(state.carrier_frequency_hz == 4800.0 && state.pulse_ratio == 21 &&
+                state.pwm_mode == ptm::PwmMode::Synchronous, "PWM controls validated");
+        auto invalid_pwm = state;
+        invalid_pwm.carrier_frequency_hz = 20000.0;
+        rejected = false;
+        try { ptm::validate_live_control(invalid_pwm); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        require(rejected, "out-of-range carrier frequency rejected");
+        invalid_pwm = state;
+        invalid_pwm.pulse_ratio = 8;
+        rejected = false;
+        try { ptm::validate_live_control(invalid_pwm); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        require(rejected, "even synchronous pulse ratio rejected");
+        std::cout << "Phase 3 live control tests passed\\n";
         return 0;
     } catch (const std::exception& error) {
         std::cerr << "Phase 3 live control test failure: " << error.what() << '\n';
