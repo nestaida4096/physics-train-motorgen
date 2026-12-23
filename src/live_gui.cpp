@@ -35,19 +35,37 @@ std::string mode_name(ptm::OperatingMode mode) {
     return "motoring";
 }
 
-ptm::PcmAudio render_block(const std::vector<ptm::CabinSpectralLine>& source, double timeline_seconds) {
+void inherit_continuous_phases(std::vector<ptm::CabinSpectralLine>& next,
+                               const std::vector<ptm::CabinSpectralLine>& previous) {
+    std::vector<bool> used(previous.size(), false);
+    for (auto& line : next) {
+        for (std::size_t i = 0; i < previous.size(); ++i) {
+            if (!used[i] && line.kind == previous[i].kind && line.label == previous[i].label) {
+                line.left_phase_rad = previous[i].left_phase_rad;
+                line.right_phase_rad = previous[i].right_phase_rad;
+                used[i] = true;
+                break;
+            }
+        }
+    }
+}
+
+void advance_continuous_phases(std::vector<ptm::CabinSpectralLine>& lines) {
+    constexpr double block_seconds = static_cast<double>(block_frames) / sample_rate;
+    for (auto& line : lines) {
+        const double advance = 2.0 * std::numbers::pi * line.frequency_hz * block_seconds;
+        line.left_phase_rad = std::remainder(line.left_phase_rad + advance, 2.0 * std::numbers::pi);
+        line.right_phase_rad = std::remainder(line.right_phase_rad + advance, 2.0 * std::numbers::pi);
+    }
+}
+
+ptm::PcmAudio render_block(const std::vector<ptm::CabinSpectralLine>& lines) {
     ptm::PcmAudio pcm;
     pcm.sample_rate_hz = sample_rate;
     pcm.bits_per_sample = 16U;
-    if (source.empty()) {
+    if (lines.empty()) {
         pcm.interleaved_samples.assign(block_frames * 2U, 0);
         return pcm;
-    }
-    auto lines = source;
-    for (auto& line : lines) {
-        const double advance = 2.0 * std::numbers::pi * line.frequency_hz * timeline_seconds;
-        line.left_phase_rad += advance;
-        line.right_phase_rad += advance;
     }
     ptm::PcmRenderConfig config;
     config.sample_rate_hz = sample_rate;
@@ -160,9 +178,10 @@ int main(int argc, char** argv) {
             const auto operating = electrical.evaluate({snapshot.vehicle_speed_mps, snapshot.acceleration_mps2,
                                                          snapshot.notch, snapshot.mode}, timeline);
             active_lines = acoustic.evaluate(operating, profile.motor, profile.inverter);
-            auto frames = to_frames(render_block(active_lines, timeline));
+            auto frames = to_frames(render_block(active_lines));
             const auto written = ring.write(frames.data(), frames.size());
             queued += written;
+            if (written == frames.size()) advance_continuous_phases(active_lines);
             timeline += static_cast<double>(written) / sample_rate;
         }
         if (queued < 4096U) throw std::runtime_error("unable to prefill live audio ring");
@@ -179,13 +198,15 @@ int main(int argc, char** argv) {
                 const auto operating = electrical.evaluate({snapshot.vehicle_speed_mps, snapshot.acceleration_mps2,
                                                              snapshot.notch, snapshot.mode}, timeline);
                 auto lines = acoustic.evaluate(operating, profile.motor, profile.inverter);
-                auto frames = to_frames(render_block(lines, timeline));
+                inherit_continuous_phases(lines, active_lines);
+                auto frames = to_frames(render_block(lines));
                 if (current_generation != seen_generation) {
-                    auto old_frames = to_frames(render_block(active_lines, timeline));
+                    auto old_frames = to_frames(render_block(active_lines));
                     ptm::crossfade_stereo_frames(old_frames.data(), frames.data(), blended.data(), transition_frames);
                     std::copy(blended.begin(), blended.begin() + static_cast<std::ptrdiff_t>(transition_frames), frames.begin());
                 }
                 if (ring.write(frames.data(), frames.size()) != frames.size()) continue;
+                advance_continuous_phases(lines);
                 active_lines = std::move(lines);
                 seen_generation = current_generation;
                 timeline += static_cast<double>(block_frames) / sample_rate;
