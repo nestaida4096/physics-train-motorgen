@@ -46,12 +46,16 @@ jobs:
       - name: Live player CLI smoke test (Linux)
         run: ./build/ptm_live_play --help
         if: runner.os == 'Linux'
+      - name: Live GUI CLI smoke test (Linux)
+        run: ./build/ptm_live_gui --help
+        if: runner.os == 'Linux'
       - name: Smoke test (Windows)
         run: |
           .\\build\\Release\\ptm_simulate.exe profiles/generic-induction.json
           .\\build\\Release\\ptm_acoustic_report.exe profiles/generic-induction.json acoustic-spectrum.csv acoustic-sweep.csv acoustic-spectrum.svg
           .\\build\\Release\\ptm_render_wav.exe profiles/generic-induction.json train-motor.wav 0.25 48000
           .\\build\\Release\\ptm_live_play.exe --help
+          .\\build\\Release\\ptm_live_gui.exe --help
         if: runner.os == 'Windows'
       - name: Upload Linux build
         if: runner.os == 'Linux' && success()
@@ -64,6 +68,7 @@ jobs:
             build/ptm_render_wav
             build/ptm_realtime_play
             build/ptm_live_play
+            build/ptm_live_gui
             train-motor.wav
             acoustic-spectrum.csv
             acoustic-sweep.csv
@@ -86,6 +91,7 @@ jobs:
             build/Release/ptm_render_wav.exe
             build/Release/ptm_realtime_play.exe
             build/Release/ptm_live_play.exe
+            build/Release/ptm_live_gui.exe
             train-motor.wav
             acoustic-spectrum.csv
             acoustic-sweep.csv
