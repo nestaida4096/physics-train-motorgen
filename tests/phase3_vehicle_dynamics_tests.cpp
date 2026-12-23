@@ -34,6 +34,24 @@ int main() {
         require(start.tractive_force_n > 0.0 && start.tractive_force_n <= profile.max_tractive_force_n,
                 "traction must respect the configured force limit");
 
+        double previous_power_acceleration = -1.0;
+        for (int level = 1; level <= 5; ++level) {
+            VehicleDynamics notch_test(profile, 10.0);
+            const auto sample = notch_test.step(master_controller_command("P" + std::to_string(level)), 0.05);
+            require(sample.acceleration_mps2 > previous_power_acceleration,
+                    "power acceleration must increase monotonically from P1 through P5");
+            previous_power_acceleration = sample.acceleration_mps2;
+        }
+        double previous_brake_deceleration = 0.0;
+        for (int level = 1; level <= 8; ++level) {
+            VehicleDynamics notch_test(profile, 20.0);
+            const auto sample = notch_test.step(master_controller_command("B" + std::to_string(level)), 0.05);
+            const double deceleration = -sample.acceleration_mps2;
+            require(deceleration > previous_brake_deceleration,
+                    "service-brake deceleration must increase monotonically from B1 through B8");
+            previous_brake_deceleration = deceleration;
+        }
+
         VehicleDynamics coasting(profile, 20.0);
         const auto neutral = coasting.step(master_controller_command("N"), 0.1);
         require(neutral.speed_mps < 20.0 && neutral.speed_mps > 0.0,
