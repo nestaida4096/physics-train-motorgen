@@ -50,7 +50,9 @@ double pressure_at(const std::vector<CabinSpectralLine>& lines, std::uint64_t i,
     for (const auto& line : lines) {
         const double amplitude = left ? line.left_pressure_amplitude_pa : line.right_pressure_amplitude_pa;
         const double phase = left ? line.left_phase_rad : line.right_phase_rad;
-        value += amplitude * std::sin(2.0 * std::numbers::pi * line.frequency_hz * t + phase);
+        const double integrated_cycles = line.frequency_hz * t +
+            0.5 * line.frequency_slope_hz_per_second * t * t;
+        value += amplitude * std::sin(2.0 * std::numbers::pi * integrated_cycles + phase);
     }
     return value;
 }
@@ -72,7 +74,8 @@ PcmAudio render_stereo_pcm(const std::vector<CabinSpectralLine>& lines,
         if (!std::isfinite(line.frequency_hz) || line.frequency_hz <= 0.0 ||
             !std::isfinite(line.left_pressure_amplitude_pa) || line.left_pressure_amplitude_pa < 0.0 ||
             !std::isfinite(line.right_pressure_amplitude_pa) || line.right_pressure_amplitude_pa < 0.0 ||
-            !std::isfinite(line.left_phase_rad) || !std::isfinite(line.right_phase_rad))
+            !std::isfinite(line.left_phase_rad) || !std::isfinite(line.right_phase_rad) ||
+            !std::isfinite(line.frequency_slope_hz_per_second))
             throw std::invalid_argument("spectrum contains invalid frequency, pressure or phase");
     }
     const auto count = sample_count(config);
