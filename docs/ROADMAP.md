@@ -345,3 +345,18 @@ Current Phase 3 status:
 - Stage 6 — audio continuity redesign and loopback PCM discontinuity proof remain incomplete.
 
 **Phase 3 remains in progress.** The new WinUI archive publication must pass a subsequent Actions run before it can be considered a verified downloadable artifact. Real-device playback and the outstanding Stage 4–6 acceptance items remain blockers.
+
+
+### Native WinUI engine integration — first implementation slice (2026-12-23)
+
+Implemented on `feature/phase-3-pcm-wav-realtime`:
+
+- Added `ptm_native_bridge`, a C ABI shared library that hosts the existing C++ vehicle dynamics, electrical model, acoustic model, PCM renderer and Miniaudio real-time output device.
+- Added a background producer thread that advances the vehicle model in 10 ms blocks and feeds the existing SPSC audio ring buffer. The device callback remains isolated from model work.
+- Connected all 15 master-controller positions in WinUI to the native control state, including the existing EB latch and brake-to-power neutral interlock.
+- Replaced the placeholder PWM page with editable thresholds, hysteresis, asynchronous carrier frequency and synchronous pulse ratio. The values are validated by the core schedule validator, applied to the running engine and saved to `profiles/ui-pwm-schedule.json`.
+- Replaced the placeholder vehicle-profile page with profile metadata and editable mass, wheel diameter, gear ratio and motor count. Saved values are validated locally and written to the profile JSON; they are loaded into the engine on the next application launch.
+- Replaced the placeholder audio page with live device state, callback count/max duration and ring-buffer underrun/overrun counters.
+- Extended the Windows CI packaging job to build and include `ptm_native_bridge.dll`, the generic vehicle profile and the editable PWM schedule.
+
+Validation is pending for this integration slice. A successful compile/package does not prove that the native audio device initializes on every target PC or that audible output is click-free. The generic vehicle profile and PWM thresholds remain development assumptions, not measured train data. Profile edits currently take effect after application restart. Audio continuity still requires loopback capture and discontinuity analysis. The browser GUI has not yet been removed; removal remains blocked on completing the native UI and confirming parity of the required operator functions.
