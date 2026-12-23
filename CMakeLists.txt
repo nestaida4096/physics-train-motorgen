@@ -19,6 +19,16 @@ FetchContent_Declare(miniaudio
 )
 FetchContent_MakeAvailable(miniaudio)
 
+set(HTTPLIB_USE_OPENSSL_IF_AVAILABLE OFF CACHE BOOL "" FORCE)
+set(HTTPLIB_USE_ZLIB_IF_AVAILABLE OFF CACHE BOOL "" FORCE)
+set(HTTPLIB_USE_BROTLI_IF_AVAILABLE OFF CACHE BOOL "" FORCE)
+set(HTTPLIB_USE_ZSTD_IF_AVAILABLE OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(httplib
+    URL https://github.com/yhirose/cpp-httplib/archive/refs/tags/v0.18.3.tar.gz
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+)
+FetchContent_MakeAvailable(httplib)
+
 add_library(ptm_core
     src/profile.cpp
     src/electrical_model.cpp
@@ -54,6 +64,9 @@ target_link_libraries(ptm_realtime_play PRIVATE ptm_realtime_audio)
 
 add_executable(ptm_live_play src/live_play.cpp)
 target_link_libraries(ptm_live_play PRIVATE ptm_realtime_audio)
+
+add_executable(ptm_live_gui src/live_gui.cpp)
+target_link_libraries(ptm_live_gui PRIVATE ptm_realtime_audio httplib::httplib)
 
 if(PTM_BUILD_TESTS)
   enable_testing()
