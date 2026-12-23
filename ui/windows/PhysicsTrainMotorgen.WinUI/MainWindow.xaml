@@ -5,79 +5,124 @@
     Title="Physics Train Motorgen">
     <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="260" />
-            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="250"/>
+            <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
-        <NavigationView Grid.Column="0" IsBackButtonVisible="Collapsed" IsSettingsVisible="False"
-                        PaneDisplayMode="Left" IsPaneOpen="True" OpenPaneLength="260"
+        <NavigationView x:Name="Navigation" Grid.Column="0"
+                        IsBackButtonVisible="Collapsed" IsSettingsVisible="False"
+                        PaneDisplayMode="Left" IsPaneOpen="True" OpenPaneLength="250"
                         SelectionChanged="NavigationView_SelectionChanged">
             <NavigationView.MenuItems>
-                <NavigationViewItem Content="運転台" Tag="cab" />
-                <NavigationViewItem Content="PWMデータ" Tag="pwm" />
-                <NavigationViewItem Content="車両プロファイル" Tag="profile" />
-                <NavigationViewItem Content="音声診断" Tag="audio" />
+                <NavigationViewItem Content="運転台" Tag="cab"/>
+                <NavigationViewItem Content="PWMデータ" Tag="pwm"/>
+                <NavigationViewItem Content="車両プロファイル" Tag="profile"/>
+                <NavigationViewItem Content="音声診断" Tag="audio"/>
             </NavigationView.MenuItems>
-            <NavigationView.Content>
-                <TextBlock Text="VVVF Motor Sound Simulator" Margin="16" FontSize="18" FontWeight="SemiBold" />
-            </NavigationView.Content>
         </NavigationView>
         <ScrollViewer Grid.Column="1">
-            <StackPanel Spacing="20" Padding="32" MaxWidth="1000" HorizontalAlignment="Left">
-                <StackPanel Spacing="4">
-                    <TextBlock Text="運転台" Style="{ThemeResource TitleTextBlockStyle}" />
-                    <TextBlock Text="Master controller / traction and braking" Opacity="0.65" />
+            <StackPanel Padding="28" Spacing="18" MaxWidth="1050" HorizontalAlignment="Left">
+                <StackPanel Spacing="3">
+                    <TextBlock x:Name="PageTitle" Text="運転台" Style="{ThemeResource TitleTextBlockStyle}"/>
+                    <TextBlock Text="Native C++ simulation / real-time audio engine" Opacity="0.65"/>
                 </StackPanel>
-                <InfoBar IsOpen="True" Severity="Informational"
-                         Title="Native UI prototype"
-                         Message="This WinUI shell is not yet connected to the simulation/audio engine." />
-                <Border Padding="20" CornerRadius="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
-                    <StackPanel Spacing="12">
-                        <TextBlock Text="マスコン" Style="{ThemeResource SubtitleTextBlockStyle}" />
-                        <Grid ColumnSpacing="8" RowSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
-                            <Button Grid.Row="0" Grid.Column="0" Content="EB" Tag="EB" Click="Controller_Click" />
-                            <Button Grid.Row="0" Grid.Column="1" Content="B8" Tag="B8" Click="Controller_Click" />
-                            <Button Grid.Row="0" Grid.Column="2" Content="B7" Tag="B7" Click="Controller_Click" />
-                            <Button Grid.Row="0" Grid.Column="3" Content="B6" Tag="B6" Click="Controller_Click" />
-                            <Button Grid.Row="0" Grid.Column="4" Content="B5" Tag="B5" Click="Controller_Click" />
-                            <Button Grid.Row="1" Grid.Column="0" Content="B4" Tag="B4" Click="Controller_Click" />
-                            <Button Grid.Row="1" Grid.Column="1" Content="B3" Tag="B3" Click="Controller_Click" />
-                            <Button Grid.Row="1" Grid.Column="2" Content="B2" Tag="B2" Click="Controller_Click" />
-                            <Button Grid.Row="1" Grid.Column="3" Content="B1" Tag="B1" Click="Controller_Click" />
-                            <Button Grid.Row="1" Grid.Column="4" Content="N" Tag="N" Click="Controller_Click" />
-                            <Button Grid.Row="2" Grid.Column="0" Content="P1" Tag="P1" Click="Controller_Click" />
-                            <Button Grid.Row="2" Grid.Column="1" Content="P2" Tag="P2" Click="Controller_Click" />
-                            <Button Grid.Row="2" Grid.Column="2" Content="P3" Tag="P3" Click="Controller_Click" />
-                            <Button Grid.Row="2" Grid.Column="3" Content="P4" Tag="P4" Click="Controller_Click" />
-                            <Button Grid.Row="2" Grid.Column="4" Content="P5" Tag="P5" Click="Controller_Click" />
+                <InfoBar x:Name="StatusBar" IsOpen="True" Severity="Informational"
+                         Title="ネイティブエンジン" Message="初期化中"/>
+                <Grid x:Name="CabPage">
+                    <StackPanel Spacing="18">
+                        <Border Padding="18" CornerRadius="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="マスコン" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+                                <Grid ColumnSpacing="8" RowSpacing="8">
+                                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                                    <Button Grid.Row="0" Grid.Column="0" Content="EB" Tag="EB" Click="Controller_Click"/>
+                                    <Button Grid.Row="0" Grid.Column="1" Content="B8" Tag="B8" Click="Controller_Click"/>
+                                    <Button Grid.Row="0" Grid.Column="2" Content="B7" Tag="B7" Click="Controller_Click"/>
+                                    <Button Grid.Row="0" Grid.Column="3" Content="B6" Tag="B6" Click="Controller_Click"/>
+                                    <Button Grid.Row="0" Grid.Column="4" Content="B5" Tag="B5" Click="Controller_Click"/>
+                                    <Button Grid.Row="1" Grid.Column="0" Content="B4" Tag="B4" Click="Controller_Click"/>
+                                    <Button Grid.Row="1" Grid.Column="1" Content="B3" Tag="B3" Click="Controller_Click"/>
+                                    <Button Grid.Row="1" Grid.Column="2" Content="B2" Tag="B2" Click="Controller_Click"/>
+                                    <Button Grid.Row="1" Grid.Column="3" Content="B1" Tag="B1" Click="Controller_Click"/>
+                                    <Button Grid.Row="1" Grid.Column="4" Content="N" Tag="N" Click="Controller_Click"/>
+                                    <Button Grid.Row="2" Grid.Column="0" Content="P1" Tag="P1" Click="Controller_Click"/>
+                                    <Button Grid.Row="2" Grid.Column="1" Content="P2" Tag="P2" Click="Controller_Click"/>
+                                    <Button Grid.Row="2" Grid.Column="2" Content="P3" Tag="P3" Click="Controller_Click"/>
+                                    <Button Grid.Row="2" Grid.Column="3" Content="P4" Tag="P4" Click="Controller_Click"/>
+                                    <Button Grid.Row="2" Grid.Column="4" Content="P5" Tag="P5" Click="Controller_Click"/>
+                                </Grid>
+                                <TextBlock x:Name="SelectedController" Text="選択位置: N" FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </Border>
+                        <Grid ColumnSpacing="12" RowSpacing="12">
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                            <Border Grid.Row="0" Grid.Column="0" Padding="16" CornerRadius="10" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                                <StackPanel><TextBlock Text="速度"/><TextBlock x:Name="SpeedValue" Text="0.00 km/h" FontSize="30" FontWeight="SemiBold"/></StackPanel>
+                            </Border>
+                            <Border Grid.Row="0" Grid.Column="1" Padding="16" CornerRadius="10" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                                <StackPanel><TextBlock Text="加速度"/><TextBlock x:Name="AccelerationValue" Text="0.000 m/s²" FontSize="26" FontWeight="SemiBold"/></StackPanel>
+                            </Border>
+                            <Border Grid.Row="1" Grid.Column="0" Padding="16" CornerRadius="10" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                                <StackPanel><TextBlock Text="駆動・制動力"/><TextBlock x:Name="ForceValue" Text="0 N" FontSize="22" FontWeight="SemiBold"/></StackPanel>
+                            </Border>
+                            <Border Grid.Row="1" Grid.Column="1" Padding="16" CornerRadius="10" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                                <StackPanel><TextBlock Text="電動機電気周波数"/><TextBlock x:Name="FrequencyValue" Text="0.00 Hz" FontSize="22" FontWeight="SemiBold"/></StackPanel>
+                            </Border>
                         </Grid>
-                        <TextBlock x:Name="SelectedController" Text="選択位置: P3" FontWeight="SemiBold" />
+                        <Border Padding="16" CornerRadius="10" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                            <StackPanel Spacing="5">
+                                <TextBlock Text="PWMモード"/>
+                                <TextBlock x:Name="PwmModeValue" Text="非同期PWM" FontSize="24" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="CarrierValue" Text="キャリア: 900 Hz" Opacity="0.7"/>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
-                </Border>
-                <Grid ColumnSpacing="16">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" Padding="20" CornerRadius="12"
-                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
-                        <StackPanel Spacing="8">
-                            <TextBlock Text="速度" Opacity="0.65" />
-                            <TextBlock Text="0.0 km/h" FontSize="32" FontWeight="SemiBold" />
-                            <TextBlock Text="車両運動モデル接続待ち" Opacity="0.65" />
-                        </StackPanel>
-                    </Border>
-                    <Border Grid.Column="1" Padding="20" CornerRadius="12"
-                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
-                        <StackPanel Spacing="8">
-                            <TextBlock Text="PWMモード" Opacity="0.65" />
-                            <TextBlock Text="非同期PWM" FontSize="24" FontWeight="SemiBold" />
-                            <TextBlock Text="スケジュール連携待ち" Opacity="0.65" />
-                        </StackPanel>
-                    </Border>
+                </Grid>
+                <Grid x:Name="PwmPage" Visibility="Collapsed">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="速度・電気周波数に応じたPWM切替条件を編集します。" TextWrapping="Wrap"/>
+                        <TextBlock Text="非同期 → 同期 (Hz)"/>
+                        <TextBox x:Name="AsyncThreshold" Text="12"/>
+                        <TextBlock Text="同期 → 1パルス (Hz)"/>
+                        <TextBox x:Name="OnePulseThreshold" Text="75"/>
+                        <TextBlock Text="ヒステリシス (Hz)"/>
+                        <TextBox x:Name="Hysteresis" Text="1"/>
+                        <TextBlock Text="非同期キャリア周波数 (Hz)"/>
+                        <TextBox x:Name="CarrierFrequency" Text="900"/>
+                        <TextBlock Text="同期パルス比 (奇数 3～31)"/>
+                        <TextBox x:Name="PulseRatio" Text="15"/>
+                        <Button Content="検証してエンジンへ適用" Click="ApplyPwm_Click" HorizontalAlignment="Left"/>
+                        <TextBlock x:Name="PwmValidation" Text="初期値は汎用仮定値です。実車校正値ではありません。" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Grid>
+                <Grid x:Name="ProfilePage" Visibility="Collapsed">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="現在エンジンが読み込んでいる車両プロファイル" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="ProfileName" FontSize="22" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="ProfilePath" TextWrapping="Wrap" Opacity="0.65"/>
+                        <Grid ColumnSpacing="12" RowSpacing="8">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="180"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="車両質量"/><TextBlock x:Name="ProfileMass" Grid.Row="0" Grid.Column="1"/>
+                            <TextBlock Grid.Row="1" Text="車輪径"/><TextBlock x:Name="ProfileWheel" Grid.Row="1" Grid.Column="1"/>
+                            <TextBlock Grid.Row="2" Text="歯車比"/><TextBlock x:Name="ProfileGear" Grid.Row="2" Grid.Column="1"/>
+                            <TextBlock Grid.Row="3" Text="主電動機数"/><TextBlock x:Name="ProfileMotors" Grid.Row="3" Grid.Column="1"/>
+                            <TextBlock Grid.Row="4" Text="主電動機方式"/><TextBlock x:Name="ProfileMotorType" Grid.Row="4" Grid.Column="1"/>
+                        </Grid>
+                        <TextBlock Text="この初回接続では読み込み・表示を実装。プロファイルの編集・保存は次の実装単位です。" TextWrapping="Wrap" Opacity="0.7"/>
+                    </StackPanel>
+                </Grid>
+                <Grid x:Name="AudioPage" Visibility="Collapsed">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="リアルタイム音声デバイスとコールバックの診断値" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="AudioState" Text="状態: 初期化中" FontSize="22" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="CallbackCount" Text="コールバック数: 0"/>
+                        <TextBlock x:Name="CallbackMax" Text="最大コールバック時間: 0 ns"/>
+                        <TextBlock x:Name="UnderrunValue" Text="アンダーラン: 0 frames"/>
+                        <TextBlock x:Name="OverrunValue" Text="オーバーラン: 0 frames"/>
+                        <TextBlock Text="音声波形の連続性・ループバックPCM比較は別途検証が必要です。" TextWrapping="Wrap" Opacity="0.7"/>
+                    </StackPanel>
                 </Grid>
             </StackPanel>
         </ScrollViewer>
