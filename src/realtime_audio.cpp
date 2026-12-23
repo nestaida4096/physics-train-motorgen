@@ -22,6 +22,23 @@ void crossfade_stereo_frames(const StereoFrame* previous, const StereoFrame* nex
     }
 }
 
+AudioBlockCrossfader::AudioBlockCrossfader(std::size_t crossfade_frames)
+    : previous_tail_(crossfade_frames) {
+    if (crossfade_frames == 0U)
+        throw std::invalid_argument("crossfade length must be positive");
+}
+void AudioBlockCrossfader::process(StereoFrame* block, std::size_t frame_count) {
+    if (block == nullptr || frame_count == 0U)
+        throw std::invalid_argument("crossfade block must be non-null and non-empty");
+    if (frame_count < previous_tail_.size())
+        throw std::invalid_argument("audio block is shorter than configured crossfade length");
+    if (has_previous_)
+        crossfade_stereo_frames(previous_tail_.data(), block, block, previous_tail_.size());
+    std::copy(block + (frame_count - previous_tail_.size()), block + frame_count,
+              previous_tail_.begin());
+    has_previous_ = true;
+}
+
 SpscAudioRingBuffer::SpscAudioRingBuffer(std::size_t capacity_frames)
     : capacity_(capacity_frames), mask_(capacity_frames - 1U),
       storage_(std::make_unique<StereoFrame[]>(capacity_frames)) {
