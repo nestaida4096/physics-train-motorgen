@@ -24,10 +24,12 @@ public:
 
     // Exactly one producer may call write(); exactly one consumer may call consume().
     [[nodiscard]] std::size_t write(const StereoFrame* frames, std::size_t count) noexcept;
-    // Always writes count frames; missing frames are zero-filled.
+    // Always writes count frames; missing frames are zero-filled. Missing frames are
+    // counted as underruns until mark_finished() declares normal end-of-stream.
     [[nodiscard]] std::size_t consume(StereoFrame* output, std::size_t count) noexcept;
     [[nodiscard]] std::size_t available_frames() const noexcept;
     [[nodiscard]] std::size_t capacity_frames() const noexcept;
+    void mark_finished() noexcept;
     [[nodiscard]] std::uint64_t underrun_frames() const noexcept;
     [[nodiscard]] std::uint64_t overrun_frames() const noexcept;
 
@@ -37,6 +39,7 @@ private:
     std::unique_ptr<StereoFrame[]> storage_;
     alignas(64) std::atomic<std::uint64_t> write_index_{0};
     alignas(64) std::atomic<std::uint64_t> read_index_{0};
+    alignas(64) std::atomic<bool> producer_finished_{false};
     alignas(64) std::atomic<std::uint64_t> underrun_frames_{0};
     alignas(64) std::atomic<std::uint64_t> overrun_frames_{0};
 };
