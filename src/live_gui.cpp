@@ -162,6 +162,9 @@ label{font-weight:600}input[type=range]{width:100%;accent-color:#65b7ff}input[ty
 </section>
 <section class="panel"><h2>再生・診断状態</h2><div class="status">
 <div class="metric">再生状態<b id="playing">起動中</b></div>
+<div class="metric">速度<b id="speedValue">0 km/h</b></div>
+<div class="metric">加速度<b id="accelValue">0 m/s²</b></div>
+<div class="metric">力行力<b id="tractionValue">0 N</b></div>
 <div class="metric">アンダーラン<b id="under">0</b></div>
 <div class="metric">オーバーラン<b id="over">0</b></div>
 <div class="metric">コールバック数<b id="callbacks">0</b></div>
@@ -185,7 +188,11 @@ el('apply').addEventListener('click',apply);
 el('stop').addEventListener('click',async()=>{await fetch('/api/stop',{method:'POST'});el('message').textContent='停止要求を送信しました';});
 async function refresh(){
  try{const r=await fetch('/api/state',{cache:'no-store'});const s=await r.json();
- el('playing').textContent=s.playing?'再生中':'停止';el('under').textContent=s.underrun_frames;
+ el('playing').textContent=s.playing?'再生中':'停止';
+ el('speedValue').textContent=Number(s.speed_kmh).toFixed(1)+' km/h';
+ el('accelValue').textContent=Number(s.acceleration_mps2).toFixed(3)+' m/s²';
+ el('tractionValue').textContent=Math.round(s.tractive_force_n).toLocaleString()+' N';
+ el('under').textContent=s.underrun_frames;
  el('over').textContent=s.overrun_frames;el('callbacks').textContent=s.callbacks;
  el('callbackNs').textContent=(s.callback_max_ns/1000).toFixed(2)+' µs';el('blocks').textContent=s.rendered_blocks;
  }catch(e){el('playing').textContent='切断';}
