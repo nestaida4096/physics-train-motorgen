@@ -14,7 +14,23 @@ struct MotorConfig {
  double magnetizing_inductance_h{0.012}; double d_axis_inductance_h{0.004}; double q_axis_inductance_h{0.004};
  double magnet_flux_wb{0.8}; double rated_slip{0.035}; double rated_current_a{120};
 };
-struct VehicleProfile { std::string name{"Generic test vehicle"}; double wheel_diameter_m{0.86}; double gear_ratio{6}; InverterConfig inverter; MotorConfig motor; };
+struct VehicleProfile {
+ std::string name{"Generic test vehicle"};
+ double wheel_diameter_m{0.86};
+ double gear_ratio{6};
+ double mass_kg{200000};
+ double rotating_mass_factor{1.06};
+ int motor_count{4};
+ double drive_efficiency{0.92};
+ double max_tractive_force_n{180000};
+ double max_service_brake_force_n{160000};
+ double max_emergency_brake_force_n{260000};
+ double davis_a_n{2500};
+ double davis_b_n_per_mps{80};
+ double davis_c_n_per_mps2{12};
+ InverterConfig inverter;
+ MotorConfig motor;
+};
 struct ElectricalState {
  double electrical_frequency_hz{0}; double fundamental_line_voltage_rms_v{0}; double synchronous_speed_rad_s{0};
  double estimated_torque_nm{0}; double estimated_current_rms_a{0}; double estimated_slip{0};
