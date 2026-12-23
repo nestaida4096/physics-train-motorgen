@@ -125,3 +125,47 @@ jobs:
           msbuild -version
       - name: Build WinUI 3 desktop shell
         run: msbuild ui/windows/PhysicsTrainMotorgen.WinUI/PhysicsTrainMotorgen.WinUI.csproj /restore /m /p:Configuration=Release
+      - name: Stage and package WinUI desktop output
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $outputDir = "ui/windows/PhysicsTrainMotorgen.WinUI/bin/Release/net8.0-windows10.0.19041.0"
+          $exe = Join-Path $outputDir "PhysicsTrainMotorgen.WinUI.exe"
+          $required = @(
+            $exe,
+            (Join-Path $outputDir "PhysicsTrainMotorgen.WinUI.dll"),
+            (Join-Path $outputDir "PhysicsTrainMotorgen.WinUI.deps.json"),
+            (Join-Path $outputDir "PhysicsTrainMotorgen.WinUI.runtimeconfig.json"),
+            (Join-Path $outputDir "PhysicsTrainMotorgen.WinUI.pri")
+          )
+          $missing = @($required | Where-Object { -not (Test-Path $_ -PathType Leaf) })
+          if ($missing.Count -gt 0) {
+            Write-Error ("Missing required WinUI output files: " + ($missing -join ", "))
+            Get-ChildItem $outputDir -Recurse -ErrorAction SilentlyContinue | Select-Object FullName, Length
+            exit 1
+          }
+          @"
+          PhysicsTrainMotorgen WinUI 3 desktop build
+          
+          Launch: PhysicsTrainMotorgen.WinUI.exe
+          Extract the complete archive before launching. Keep all files and the runtimes directory together.
+          
+          Runtime prerequisite:
+          This is an unpackaged WinUI 3 application. A compatible Microsoft Windows App Runtime 1.6 installation is required on the target PC. The archive contains the application build output and native runtime loader files; it does not install the Windows App Runtime.
+          
+          Build configuration: Release
+          Target framework: net8.0-windows10.0.19041.0
+          "@ | Set-Content -Path (Join-Path $outputDir "README-deployment.txt") -Encoding utf8
+          New-Item -ItemType Directory -Force -Path "artifacts" | Out-Null
+          $archive = "artifacts/physics-train-motorgen-winui-windows-x64.zip"
+          if (Test-Path $archive) { Remove-Item $archive -Force }
+          Compress-Archive -Path (Join-Path $outputDir "*") -DestinationPath $archive -CompressionLevel Optimal
+          if (-not (Test-Path $archive -PathType Leaf)) { throw "WinUI archive was not created." }
+          Get-Item $archive | Select-Object FullName, Length
+      - name: Upload WinUI desktop artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: physics-train-motorgen-winui-windows-x64
+          path: artifacts/physics-train-motorgen-winui-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
