@@ -6,6 +6,7 @@
 
 namespace ptm {
 static_assert(sizeof(StereoFrame) == sizeof(float) * 2U, "StereoFrame must be two packed float samples");
+static_assert(std::atomic<std::uint64_t>::is_always_lock_free, "Realtime ring requires lock-free 64-bit atomics");
 
 SpscAudioRingBuffer::SpscAudioRingBuffer(std::size_t capacity_frames)
     : capacity_(capacity_frames), mask_(capacity_frames - 1U),
