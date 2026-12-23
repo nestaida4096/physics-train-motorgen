@@ -12,13 +12,20 @@ int main() {
         ptm::VehicleProfile p;
         ptm::validate_profile(p);
         ptm::ElectricalModel model(p);
-        const auto moving = model.evaluate({20.0, 0.0, 0.5, ptm::OperatingMode::Motoring}, 0.0);
+        const auto moving = model.evaluate({20.0, 0.0, 0.5, ptm::OperatingMode::Motoring}, 0.0001);
         require(moving.electrical_frequency_hz > 0.0, "frequency must rise with speed");
         require(moving.estimated_current_rms_a > 0.0, "motoring current must be positive");
-        const auto coast = model.evaluate({20.0, 0.0, 0.0, ptm::OperatingMode::Coast}, 0.0);
+        require(std::abs(moving.phase_voltage_v[0] + moving.phase_voltage_v[1] + moving.phase_voltage_v[2]) < 1e-9,
+                "phase voltages must be zero-sequence free");
+        for (int state : moving.phase_switch_state) require(state == -1 || state == 1, "two-level state must be +/-1");
+        const auto coast = model.evaluate({20.0, 0.0, 0.0, ptm::OperatingMode::Coast}, 0.0001);
         require(coast.estimated_current_rms_a == 0.0, "coast current must be zero");
-        const auto brake = model.evaluate({20.0, 0.0, 0.5, ptm::OperatingMode::ElectricBraking}, 0.0);
+        const auto brake = model.evaluate({20.0, 0.0, 0.5, ptm::OperatingMode::ElectricBraking}, 0.0001);
         require(brake.estimated_torque_nm < 0.0, "braking torque must be negative");
+        p.inverter.levels = 3;
+        ptm::ElectricalModel three_level(p);
+        const auto npc = three_level.evaluate({20.0, 0.0, 0.7, ptm::OperatingMode::Motoring}, 0.0001);
+        for (int state : npc.phase_switch_state) require(state >= -1 && state <= 1, "three-level state must be -1/0/+1");
         bool rejected = false;
         try { model.evaluate({20.0, 0.0, 1.2, ptm::OperatingMode::Motoring}, 0.0); }
         catch (const std::invalid_argument&) { rejected = true; }
