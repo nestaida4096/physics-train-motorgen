@@ -132,8 +132,11 @@ ElectricalState ElectricalModel::evaluate(const OperatingPoint& in, double t) co
     std::array<double, 3> pole_voltage{};
     for (std::size_t phase = 0; phase < references.size(); ++phase) {
         if (profile_.inverter.pwm_mode == PwmMode::Sinusoidal) {
-            switching[phase] = references[phase] >= 0.0 ? 1 : -1;
+            switching[phase] = 0; // averaged-voltage mode has no discrete switching events
             pole_voltage[phase] = references[phase] * dc / 2.0;
+        } else if (profile_.inverter.pwm_mode == PwmMode::OnePulse) {
+            switching[phase] = references[phase] >= 0.0 ? 1 : -1;
+            pole_voltage[phase] = static_cast<double>(switching[phase]) * dc / 2.0;
         } else {
             switching[phase] = switching_state(references[phase], carrier, profile_.inverter.levels);
             pole_voltage[phase] = static_cast<double>(switching[phase]) * dc / 2.0;
