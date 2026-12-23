@@ -55,7 +55,7 @@ std::size_t SpscAudioRingBuffer::consume(StereoFrame* output, std::size_t count)
     for (std::size_t i = consumed; i < count; ++i)
         output[i] = StereoFrame{};
     read_index_.store(read + consumed, std::memory_order_release);
-    if (consumed < count)
+    if (consumed < count && !producer_finished_.load(std::memory_order_acquire))
         underrun_frames_.fetch_add(static_cast<std::uint64_t>(count - consumed), std::memory_order_relaxed);
     return consumed;
 }
@@ -66,6 +66,9 @@ std::size_t SpscAudioRingBuffer::available_frames() const noexcept {
     return std::min(static_cast<std::size_t>(write - read), capacity_);
 }
 std::size_t SpscAudioRingBuffer::capacity_frames() const noexcept { return capacity_; }
+void SpscAudioRingBuffer::mark_finished() noexcept {
+    producer_finished_.store(true, std::memory_order_release);
+}
 std::uint64_t SpscAudioRingBuffer::underrun_frames() const noexcept {
     return underrun_frames_.load(std::memory_order_relaxed);
 }
