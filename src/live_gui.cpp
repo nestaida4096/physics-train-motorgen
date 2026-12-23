@@ -1,0 +1,267 @@
+#include "ptm/acoustic_model.hpp"
+#include "ptm/electrical_model.hpp"
+#include "ptm/live_control.hpp"
+#include "ptm/pcm_renderer.hpp"
+#include "ptm/profile.hpp"
+#include "ptm/realtime_audio.hpp"
+#include <httplib.h>
+#include <nlohmann/json.hpp>
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <exception>
+#include <iostream>
+#include <mutex>
+#include <numbers>
+#include <string>
+#include <thread>
+#include <utility>
+#include <vector>
+
+namespace {
+using json = nlohmann::json;
+constexpr std::uint32_t sample_rate = 48000U;
+constexpr std::size_t block_frames = 480U;
+constexpr std::size_t transition_frames = 128U;
+
+std::string mode_name(ptm::OperatingMode mode) {
+    switch (mode) {
+    case ptm::OperatingMode::Motoring: return "motoring";
+    case ptm::OperatingMode::Coast: return "coast";
+    case ptm::OperatingMode::ElectricBraking: return "brake";
+    }
+    return "motoring";
+}
+
+ptm::PcmAudio render_block(const std::vector<ptm::CabinSpectralLine>& source, double timeline_seconds) {
+    ptm::PcmAudio pcm;
+    pcm.sample_rate_hz = sample_rate;
+    pcm.bits_per_sample = 16U;
+    if (source.empty()) {
+        pcm.interleaved_samples.assign(block_frames * 2U, 0);
+        return pcm;
+    }
+    auto lines = source;
+    for (auto& line : lines) {
+        const double advance = 2.0 * std::numbers::pi * line.frequency_hz * timeline_seconds;
+        line.left_phase_rad += advance;
+        line.right_phase_rad += advance;
+    }
+    ptm::PcmRenderConfig config;
+    config.sample_rate_hz = sample_rate;
+    config.duration_seconds = static_cast<double>(block_frames) / sample_rate;
+    config.fade_in_seconds = 0.0;
+    config.fade_out_seconds = 0.0;
+    config.bits_per_sample = 16U;
+    config.gain = 0.05;
+    return ptm::render_stereo_pcm(lines, config);
+}
+
+std::vector<ptm::StereoFrame> to_frames(const ptm::PcmAudio& pcm) {
+    std::vector<ptm::StereoFrame> frames(block_frames);
+    constexpr float scale = 1.0F / 32767.0F;
+    for (std::size_t i = 0; i < block_frames; ++i) {
+        frames[i] = {static_cast<float>(pcm.interleaved_samples[i * 2U]) * scale,
+                     static_cast<float>(pcm.interleaved_samples[i * 2U + 1U]) * scale};
+    }
+    return frames;
+}
+
+const char* page = R"HTML(<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Physics Train Motorgen</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#10151d;color:#e8edf5}
+body{margin:0 auto;padding:24px;max-width:860px}.panel{background:#1a2330;border:1px solid #344255;border-radius:14px;padding:20px;margin:14px 0}
+h1{font-size:1.5rem;margin:0 0 8px}.muted{color:#9eacbd}.control{display:grid;grid-template-columns:1fr 110px;gap:12px;align-items:center;margin:18px 0}
+label{font-weight:600}input[type=range]{width:100%;accent-color:#65b7ff}input[type=number],select{width:100%;box-sizing:border-box;background:#101923;color:#fff;border:1px solid #53647a;border-radius:8px;padding:9px}
+.modes,.actions{display:flex;gap:10px;flex-wrap:wrap}button{border:0;border-radius:9px;padding:11px 18px;background:#276da8;color:white;font-weight:700;cursor:pointer}button.stop{background:#a43e48}
+.status{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.metric{background:#101923;border-radius:8px;padding:12px}.metric b{display:block;font-size:1.3rem;margin-top:4px}
+@media(max-width:560px){body{padding:14px}.status{grid-template-columns:1fr 1fr}.control{grid-template-columns:1fr 90px}}
+</style></head><body>
+<h1>Physics Train Motorgen</h1><div class="muted">ローカル・ライブ運転コントロール / 48 kHz stereo</div>
+<section class="panel"><h2>運転条件</h2>
+<div class="control"><div><label for="speed">速度 (km/h)</label><input id="speed" type="range" min="0" max="540" step="1" value="72"></div><input id="speedN" type="number" min="0" max="540" step="1" value="72"></div>
+<div class="control"><div><label for="accel">加速度 (m/s²)</label><input id="accel" type="range" min="-3" max="3" step="0.05" value="0"></div><input id="accelN" type="number" min="-3" max="3" step="0.05" value="0"></div>
+<div class="control"><div><label for="notch">ノッチ (%)</label><input id="notch" type="range" min="0" max="100" step="1" value="70"></div><input id="notchN" type="number" min="0" max="100" step="1" value="70"></div>
+<div class="control"><label for="mode">運転モード</label><select id="mode"><option value="motoring">力行</option><option value="coast">惰行</option><option value="brake">電気ブレーキ</option></select></div>
+<div class="actions"><button id="apply">設定を反映</button><button class="stop" id="stop">再生停止</button></div><p id="message" class="muted">接続中...</p>
+</section>
+<section class="panel"><h2>再生・診断状態</h2><div class="status">
+<div class="metric">再生状態<b id="playing">起動中</b></div>
+<div class="metric">アンダーラン<b id="under">0</b></div>
+<div class="metric">オーバーラン<b id="over">0</b></div>
+<div class="metric">コールバック数<b id="callbacks">0</b></div>
+<div class="metric">最大コールバック時間<b id="callbackNs">0 µs</b></div>
+<div class="metric">生成ブロック<b id="blocks">0</b></div>
+</div></section>
+<script>
+const el=id=>document.getElementById(id);
+for(const key of ['speed','accel','notch']){
+ const r=el(key),n=el(key+'N');
+ r.addEventListener('input',()=>n.value=r.value);
+ n.addEventListener('input',()=>r.value=n.value);
+}
+async function apply(){
+ const body={speed_kmh:Number(el('speedN').value),accel:Number(el('accelN').value),notch:Number(el('notchN').value)/100,mode:el('mode').value};
+ try{const r=await fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();el('message').textContent=r.ok?'設定を反映しました':(d.error||'設定エラー');}
+ catch(e){el('message').textContent='接続エラー: '+e;}
+}
+el('apply').addEventListener('click',apply);
+el('stop').addEventListener('click',async()=>{await fetch('/api/stop',{method:'POST'});el('message').textContent='停止要求を送信しました';});
+async function refresh(){
+ try{const r=await fetch('/api/state',{cache:'no-store'});const s=await r.json();
+ el('playing').textContent=s.playing?'再生中':'停止';el('under').textContent=s.underrun_frames;
+ el('over').textContent=s.overrun_frames;el('callbacks').textContent=s.callbacks;
+ el('callbackNs').textContent=(s.callback_max_ns/1000).toFixed(2)+' µs';el('blocks').textContent=s.rendered_blocks;
+ }catch(e){el('playing').textContent='切断';}
+}
+refresh();setInterval(refresh,500);
+</script></body></html>)HTML";
+}
+
+int main(int argc, char** argv) {
+    if (argc == 2 && std::string(argv[1]) == "--help") {
+        std::cout << "usage: ptm_live_gui <profile.json> [port=8765]\n"
+                  << "opens a loopback-only browser control panel at http://127.0.0.1:<port>/\n";
+        return 0;
+    }
+    if (argc < 2 || argc > 3) {
+        std::cerr << "usage: ptm_live_gui <profile.json> [port=8765]\n";
+        return 2;
+    }
+
+    try {
+        const int port = argc == 3 ? std::stoi(argv[2]) : 8765;
+        if (port < 1024 || port > 65535) throw std::invalid_argument("port must be in [1024,65535]");
+        const auto profile = ptm::load_profile(argv[1]);
+        const ptm::ElectricalModel electrical(profile);
+        const ptm::AcousticModel acoustic;
+        ptm::SpscAudioRingBuffer ring(16384U);
+        ptm::RealtimeAudioDevice device(ring, sample_rate);
+        ptm::LiveControlState control;
+        std::mutex control_mutex;
+        std::atomic<bool> stop{false};
+        std::atomic<std::uint64_t> generation{0};
+        std::atomic<std::uint64_t> rendered_blocks{0};
+
+        std::vector<ptm::CabinSpectralLine> active_lines;
+        std::vector<ptm::StereoFrame> blended(block_frames);
+        std::uint64_t seen_generation = 0U;
+        std::size_t queued = 0U;
+        double timeline = 0.0;
+        const auto prefill_deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while (queued < 8192U && std::chrono::steady_clock::now() < prefill_deadline) {
+            ptm::LiveControlState snapshot;
+            { std::lock_guard<std::mutex> lock(control_mutex); snapshot = control; }
+            const auto operating = electrical.evaluate({snapshot.vehicle_speed_mps, snapshot.acceleration_mps2,
+                                                         snapshot.notch, snapshot.mode}, timeline);
+            active_lines = acoustic.evaluate(operating, profile.motor, profile.inverter);
+            auto frames = to_frames(render_block(active_lines, timeline));
+            const auto written = ring.write(frames.data(), frames.size());
+            queued += written;
+            timeline += static_cast<double>(written) / sample_rate;
+        }
+        if (queued < 4096U) throw std::runtime_error("unable to prefill live audio ring");
+        device.start();
+
+        std::thread producer([&] {
+            while (!stop.load(std::memory_order_acquire)) {
+                const auto free = ring.capacity_frames() - ring.available_frames();
+                if (free < block_frames) { std::this_thread::sleep_for(std::chrono::milliseconds(1)); continue; }
+                ptm::LiveControlState snapshot;
+                std::uint64_t current_generation = 0U;
+                { std::lock_guard<std::mutex> lock(control_mutex); snapshot = control;
+                  current_generation = generation.load(std::memory_order_acquire); }
+                const auto operating = electrical.evaluate({snapshot.vehicle_speed_mps, snapshot.acceleration_mps2,
+                                                             snapshot.notch, snapshot.mode}, timeline);
+                auto lines = acoustic.evaluate(operating, profile.motor, profile.inverter);
+                auto frames = to_frames(render_block(lines, timeline));
+                if (current_generation != seen_generation) {
+                    auto old_frames = to_frames(render_block(active_lines, timeline));
+                    ptm::crossfade_stereo_frames(old_frames.data(), frames.data(), blended.data(), transition_frames);
+                    std::copy(blended.begin(), blended.begin() + static_cast<std::ptrdiff_t>(transition_frames), frames.begin());
+                }
+                if (ring.write(frames.data(), frames.size()) != frames.size()) continue;
+                active_lines = std::move(lines);
+                seen_generation = current_generation;
+                timeline += static_cast<double>(block_frames) / sample_rate;
+                rendered_blocks.fetch_add(1U, std::memory_order_relaxed);
+            }
+        });
+
+        httplib::Server server;
+        server.Get("/", [](const httplib::Request&, httplib::Response& response) {
+            response.set_content(page, "text/html; charset=utf-8");
+            response.set_header("Cache-Control", "no-store");
+        });
+        server.Get("/api/state", [&](const httplib::Request&, httplib::Response& response) {
+            ptm::LiveControlState snapshot;
+            { std::lock_guard<std::mutex> lock(control_mutex); snapshot = control; }
+            const json state{{"playing", !stop.load(std::memory_order_acquire)},
+                             {"speed_mps", snapshot.vehicle_speed_mps},
+                             {"acceleration_mps2", snapshot.acceleration_mps2},
+                             {"notch", snapshot.notch}, {"mode", mode_name(snapshot.mode)},
+                             {"underrun_frames", ring.underrun_frames()},
+                             {"overrun_frames", ring.overrun_frames()},
+                             {"callbacks", device.callback_count()},
+                             {"callback_max_ns", device.max_callback_time_ns()},
+                             {"rendered_blocks", rendered_blocks.load(std::memory_order_relaxed)}};
+            response.set_content(state.dump(), "application/json");
+            response.set_header("Cache-Control", "no-store");
+        });
+        server.Post("/api/control", [&](const httplib::Request& request, httplib::Response& response) {
+            try {
+                const auto body = json::parse(request.body);
+                std::lock_guard<std::mutex> lock(control_mutex);
+                auto next = control;
+                if (body.contains("speed_kmh")) next.vehicle_speed_mps = body.at("speed_kmh").get<double>() / 3.6;
+                if (body.contains("accel")) next.acceleration_mps2 = body.at("accel").get<double>();
+                if (body.contains("notch")) next.notch = body.at("notch").get<double>();
+                if (body.contains("mode")) {
+                    const auto mode = body.at("mode").get<std::string>();
+                    if (mode == "motoring") next.mode = ptm::OperatingMode::Motoring;
+                    else if (mode == "coast") next.mode = ptm::OperatingMode::Coast;
+                    else if (mode == "brake") next.mode = ptm::OperatingMode::ElectricBraking;
+                    else throw std::invalid_argument("mode must be motoring, coast or brake");
+                }
+                ptm::validate_live_control(next);
+                control = next;
+                generation.fetch_add(1U, std::memory_order_release);
+                response.set_content(json{{"accepted", true}}.dump(), "application/json");
+            } catch (const std::exception& error) {
+                response.status = 400;
+                response.set_content(json{{"error", error.what()}}.dump(), "application/json");
+            }
+        });
+        server.Post("/api/stop", [&](const httplib::Request&, httplib::Response& response) {
+            response.set_content(R"({"stopping":true})", "application/json");
+            stop.store(true, std::memory_order_release);
+            server.stop();
+        });
+
+        std::cout << "PTM live GUI: http://127.0.0.1:" << port << "/\n"
+                  << "This server is bound to loopback only. Press Ctrl+C to stop.\n";
+        const bool listening = server.listen("127.0.0.1", port);
+        stop.store(true, std::memory_order_release);
+        if (producer.joinable()) producer.join();
+        ring.mark_finished();
+        const auto drain_deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+        while (ring.available_frames() != 0U && std::chrono::steady_clock::now() < drain_deadline)
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        const bool drained = ring.available_frames() == 0U;
+        device.stop();
+        std::cout << "rendered_blocks=" << rendered_blocks.load()
+                  << " callbacks=" << device.callback_count()
+                  << " callback_max_ns=" << device.max_callback_time_ns()
+                  << " underrun_frames=" << ring.underrun_frames()
+                  << " overrun_frames=" << ring.overrun_frames()
+                  << " drained=" << (drained ? "true" : "false") << '\n';
+        return (listening || stop.load()) && drained ? 0 : 1;
+    } catch (const std::exception& error) {
+        std::cerr << "live GUI error: " << error.what() << '\n';
+        return 1;
+    }
+}
