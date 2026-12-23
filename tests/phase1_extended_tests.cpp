@@ -45,5 +45,5 @@ check(std::abs(fundamental_peaks[3]-720.0)<2.0,"overmodulation fundamental refer
 check(std::abs(fundamental_peaks[4]-(2.0*c.inverter.dc_link_voltage_v/std::numbers::pi))<2.0,"one-pulse fundamental reference");
 check(carrier_peaks[1]>1.0&&carrier_peaks[2]>1.0,"asynchronous/synchronous carrier spectral component");
 check(std::abs(third_harmonics[4]/fundamental_peaks[4]-1.0/3.0)<0.01,"one-pulse third harmonic ratio");
-std::cout<<"Extended tests passed; sweep_cases="<<cases<<" fundamental_peak_v="<<fundamental<<" carrier_peak_v="<<carrier<<"\n";return 0;
+std::cout<<"Extended tests passed; sweep_cases="<<cases<<" fundamental_peaks="<<fundamental_peaks[0]<<","<<fundamental_peaks[1]<<","<<fundamental_peaks[2]<<","<<fundamental_peaks[3]<<","<<fundamental_peaks[4]<<" async_carrier_peak="<<carrier_peaks[1]<<" onepulse_h3_ratio="<<third_harmonics[4]/fundamental_peaks[4]<<"\n";return 0;
 }catch(const std::exception&e){std::cerr<<"EXTENDED TEST FAILURE: "<<e.what()<<"\n";return 1;}}
