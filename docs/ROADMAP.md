@@ -147,12 +147,12 @@ The following status records the current implementation and automated evidence. 
 
 | Acceptance area | Current evidence | Status / remaining work |
 |---|---|---|
-| Profile construction and validation | JSON profile loader, schema, finite/positive checks, invalid-input tests | Implemented; add schema-vs-runtime parity tests |
+| Profile construction and validation | JSON profile loader, schema, finite/positive checks, invalid-input tests | Runtime malformed-key/type/enum tests added; schema required keys aligned with loader defaults; no JSON Schema engine is run in CTest |
 | Kinematic reference | Tests independently calculate wheel/gear/pole-pair conversion, induction slip frequency, and synchronous speed | Verified for the configured kinematic assumptions |
 | Motor torque/current reference | Equivalent-circuit and steady-state dq estimates are exercised and checked for finite values and sign | Not independently validated against a trusted solver or measured data; no accuracy tolerance can yet be claimed |
-| PWM mode behavior | Sampled switching-state bounds and relative transition counts across sinusoidal-average, asynchronous, synchronous, overmodulation, and one-pulse modes | Basic regression coverage only; harmonic spectrum, pulse pattern, modulation index, and reference-waveform tolerances remain |
+| PWM mode behavior | Sampled switching-state bounds and relative transition counts across sinusoidal-average, asynchronous, synchronous, overmodulation, and one-pulse modes | DFT checks verify fundamental presence/bounded amplitude and carrier component; harmonic tolerances and pulse-pattern references remain |
 | Time-series behavior | Fixed-step API, sample-count bound, acceleration-based speed projection, and monotonic frequency test | Basic behavior verified; transient motor electrical states and vehicle dynamics are not modeled |
-| Numerical robustness | NaN, invalid notch, negative time/duration, and excessive sample count tests | Basic invalid-input handling verified; broad parameter sweeps and solver convergence/stability studies remain |
+| Numerical robustness | NaN, invalid notch, negative time/duration, and excessive sample count tests | 720 deterministic sweep cases check finite outputs and sign invariants; physical accuracy and convergence are not established |
 | Cross-platform build | Ubuntu and Windows build, CTest, Linux smoke test, and artifact upload | CI run #21 succeeded |
 
 ### Explicit Phase 1 exit gaps
