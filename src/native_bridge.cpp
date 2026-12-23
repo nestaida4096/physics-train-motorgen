@@ -17,6 +17,7 @@
 #include <mutex>
 #include <numbers>
 #include <string>
+#include <stdexcept>
 #include <thread>
 #include <vector>
 
@@ -123,6 +124,7 @@ public:
         : profile_(ptm::load_profile(profile_path)),
           electrical_(profile_), dynamics_(profile_), ring_(32768), device_(ring_) {
         ptm::validate_profile(profile_);
+        control_.master_position = "N";
         snapshot_.carrier_frequency_hz = profile_.inverter.carrier_frequency_hz;
     }
 
@@ -200,7 +202,7 @@ private:
                      command.action == ptm::MasterControllerAction::EmergencyBrake)
                         ? ptm::OperatingMode::ElectricBraking : ptm::OperatingMode::Coast;
                 const auto electrical_state = electrical_.evaluate(
-                    {motion.speed_mps, motion.acceleration_mps2, command.demand, op_mode}, timeline);
+                    {motion.speed_mps, 0.0, command.demand, op_mode}, timeline);
                 const auto pwm = ptm::select_pwm_schedule(schedule,
                     electrical_state.electrical_frequency_hz, pwm_mode_);
                 auto inverter = profile_.inverter;
