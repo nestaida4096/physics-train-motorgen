@@ -26,3 +26,27 @@ jobs:
       - name: Smoke test
         run: ./build/ptm_simulate profiles/generic-induction.json
         if: runner.os == 'Linux'
+      - name: Upload Linux build
+        if: runner.os == 'Linux' && success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: physics-train-motorgen-linux-x86_64
+          path: |
+            build/ptm_simulate
+            profiles/generic-induction.json
+            profiles/profile.schema.json
+            README.md
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload Windows build
+        if: runner.os == 'Windows' && success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: physics-train-motorgen-windows-x86_64
+          path: |
+            build/Release/ptm_simulate.exe
+            profiles/generic-induction.json
+            profiles/profile.schema.json
+            README.md
+          if-no-files-found: error
+          retention-days: 30
