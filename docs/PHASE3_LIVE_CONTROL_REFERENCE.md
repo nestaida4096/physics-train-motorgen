@@ -42,7 +42,7 @@ quit
 
 - The profile remains an assumed generic test profile unless independently calibrated; output is not measured vehicle audio.
 - The electrical model is frequency-domain/steady-state. Acceleration is projected through its existing operating-point formula; this is not a transient motor/inverter state solver.
-- Live phase continuity uses a per-source phase accumulator with trapezoidal frequency integration across blocks. It reduces speed-ramp phase jumps but does not model full motor electromagnetic transient state.
+- Live phase continuity uses a per-source phase accumulator and a linear frequency ramp within each 10 ms block. The renderer analytically integrates the ramp into phase, then carries the resulting phase and terminal frequency into the next block. This reduces speed-ramp phase discontinuities but does not model full motor electromagnetic transient state.
 - PWM acoustic output is a spectral approximation: asynchronous/synchronous/overmodulation modes emit carrier and sideband families; one-pulse emits low-order harmonics; sinusoidal averaged mode omits carrier lines. Detailed dead-time, device switching edges, DC-link ripple and measured acoustic transfer data remain outside this model.
 - Live mode currently uses 48 kHz stereo and fixed 10 ms producer blocks.
 - The browser UI is a local control surface, not a calibrated vehicle simulator or train-control system.
