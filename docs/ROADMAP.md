@@ -143,7 +143,7 @@ BVE5向けデータ生成を実装し、プロファイル編集・比較・検�
 
 ## Phase 1 completion status (2026-12-23)
 
-<badge>Complete within documented Phase 1 scope</badge>
+**Complete within documented Phase 1 scope.**
 
 Phase 1 acceptance checks are implemented and pass on Ubuntu and Windows in GitHub Actions for the latest branch head. Evidence includes:
 - JSON Schema Draft 2020-12 validation compared with the C++ runtime loader across valid, missing-field, wrong-type, enum, numeric-boundary, non-integer and optional/unknown-property fixtures.

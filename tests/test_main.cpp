@@ -90,6 +90,13 @@ int main() {
     req(std::abs(pmsm_state.estimated_torque_nm - 288.0) < 1e-9, "PMSM torque closed-form reference");
     req(std::abs(pmsm_state.estimated_current_rms_a - 120.0) < 1e-9, "PMSM current closed-form reference");
     req(std::abs(pmsm_state.stator_flux_wb - 0.9329523031752481) < 1e-9, "PMSM flux reference");
+    const auto pmsm_low = pmsm.evaluate({10.0, 0.0, 0.2, ptm::OperatingMode::Motoring}, 0.0001);
+    req(std::abs(pmsm_low.estimated_torque_nm - 229.1831180523293) < 1e-6,
+        "PMSM lower-notch torque reference");
+    req(std::abs(pmsm_low.estimated_current_rms_a - 95.49296585513719) < 1e-6,
+        "PMSM lower-notch current reference");
+    req(std::abs(pmsm_low.stator_flux_wb - 0.8865114237532229) < 1e-9,
+        "PMSM lower-notch flux reference");
     req(std::isfinite(pmsm_state.stator_flux_wb), "PMSM flux");
     req(pmsm.evaluate({20,0,0.5,ptm::OperatingMode::ElectricBraking},0.0001).estimated_torque_nm < 0.0,
         "PMSM braking sign");

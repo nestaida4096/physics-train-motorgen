@@ -1,6 +1,6 @@
 # Phase 1 analytical reference points
 
-These fixed points are regression references independently evaluated from the closed-form equations below, rather than values read back from the C++ implementation. They verify algebra, units and sign conventions at one operating point per motor family. They are not measured-vehicle calibration data and do not establish accuracy over the full operating envelope.
+These fixed points are regression references independently evaluated from the closed-form equations below, rather than values read back from the C++ implementation. They verify algebra, units and sign conventions at two operating points per motor family. They are not measured-vehicle calibration data and do not establish accuracy over the full operating envelope.
 
 ## Shared operating point
 
