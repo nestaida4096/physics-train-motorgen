@@ -4,6 +4,7 @@
 #include "ptm/pcm_renderer.hpp"
 #include "ptm/profile.hpp"
 #include "ptm/realtime_audio.hpp"
+#include "ptm/vehicle_dynamics.hpp"
 #include <httplib.h>
 #include <nlohmann/json.hpp>
 #include <algorithm>
@@ -142,10 +143,13 @@ label{font-weight:600}input[type=range]{width:100%;accent-color:#65b7ff}input[ty
 </style></head><body>
 <h1>Physics Train Motorgen</h1><div class="muted">ローカル・ライブ運転コントロール / 48 kHz stereo</div>
 <section class="panel"><h2>運転条件</h2>
-<div class="control"><div><label for="speed">速度 (km/h)</label><input id="speed" type="range" min="0" max="540" step="1" value="72"></div><input id="speedN" type="number" min="0" max="540" step="1" value="72"></div>
-<div class="control"><div><label for="accel">加速度 (m/s²)</label><input id="accel" type="range" min="-3" max="3" step="0.05" value="0"></div><input id="accelN" type="number" min="-3" max="3" step="0.05" value="0"></div>
-<div class="control"><div><label for="notch">ノッチ (%)</label><input id="notch" type="range" min="0" max="100" step="1" value="70"></div><input id="notchN" type="number" min="0" max="100" step="1" value="70"></div>
-<div class="control"><label for="mode">運転モード</label><select id="mode"><option value="motoring">力行</option><option value="coast">惰行</option><option value="brake">電気ブレーキ</option></select></div>
+<div class="control"><label for="master">マスコン位置</label><select id="master">
+<option value="EB">EB 非常ブレーキ</option>
+<option value="B8">B8 常用ブレーキ最大</option><option value="B7">B7</option><option value="B6">B6</option><option value="B5">B5</option><option value="B4">B4</option><option value="B3">B3</option><option value="B2">B2</option><option value="B1">B1 常用ブレーキ最小</option>
+<option value="N">N 中立</option>
+<option value="P1">P1</option><option value="P2">P2</option><option value="P3" selected>P3</option><option value="P4">P4</option><option value="P5">P5 力行最大</option>
+</select></div>
+<p class="muted">速度・加速度は車両運動モデルの計算結果です。ブレーキから力行へ移る場合はNを経由し、EB解除もNで行います。</p>
 <section class="panel"><h2>PWM / インバーター</h2>
 <div class="control"><label for="pwmMode">変調方式</label><select id="pwmMode">
 <option value="asynchronous">非同期PWM</option><option value="synchronous">同期PWM</option>
@@ -166,13 +170,13 @@ label{font-weight:600}input[type=range]{width:100%;accent-color:#65b7ff}input[ty
 </div></section>
 <script>
 const el=id=>document.getElementById(id);
-for(const key of ['speed','accel','notch','carrier','pulseRatio']){
+for(const key of ['carrier','pulseRatio']){
  const r=el(key),n=el(key+'N');
  r.addEventListener('input',()=>n.value=r.value);
  n.addEventListener('input',()=>r.value=n.value);
 }
 async function apply(){
- const body={speed_kmh:Number(el('speedN').value),accel:Number(el('accelN').value),notch:Number(el('notchN').value)/100,mode:el('mode').value,
+ const body={master_position:el('master').value,
  pwm_mode:el('pwmMode').value,carrier_frequency_hz:Number(el('carrierN').value),pulse_ratio:Number(el('pulseRatioN').value)};
  try{const r=await fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();el('message').textContent=r.ok?'設定を反映しました':(d.error||'設定エラー');}
  catch(e){el('message').textContent='接続エラー: '+e;}
@@ -188,10 +192,7 @@ async function refresh(){
 }
 async function loadInitial(){
  try{const r=await fetch('/api/state',{cache:'no-store'});const s=await r.json();
- el('speed').value=el('speedN').value=Math.round(s.speed_mps*3.6);
- el('accel').value=el('accelN').value=s.acceleration_mps2;
- el('notch').value=el('notchN').value=Math.round(s.notch*100);
- el('mode').value=s.mode;el('pwmMode').value=s.pwm_mode;
+ el('master').value=s.master_position;el('pwmMode').value=s.pwm_mode;
  el('carrier').value=el('carrierN').value=s.carrier_frequency_hz;
  el('pulseRatio').value=el('pulseRatioN').value=s.pulse_ratio;
  }catch(e){el('message').textContent='初期状態取得エラー: '+e;}
@@ -220,6 +221,8 @@ int main(int argc, char** argv) {
         ptm::SpscAudioRingBuffer ring(16384U);
         ptm::RealtimeAudioDevice device(ring, sample_rate);
         ptm::LiveControlState control;
+        ptm::VehicleDynamics dynamics(profile, 20.0);
+        ptm::VehicleMotionState motion = dynamics.state();
         std::mutex control_mutex;
         std::atomic<bool> stop{false};
         std::atomic<bool> stop_requested{false};
@@ -235,8 +238,16 @@ int main(int argc, char** argv) {
         while (queued < 8192U && std::chrono::steady_clock::now() < prefill_deadline) {
             ptm::LiveControlState snapshot;
             { std::lock_guard<std::mutex> lock(control_mutex); snapshot = control; }
-            const auto operating = electrical.evaluate({snapshot.vehicle_speed_mps, snapshot.acceleration_mps2,
-                                                         snapshot.notch, snapshot.mode}, timeline);
+            const auto command = ptm::live_master_command(snapshot);
+            const auto current_motion = dynamics.state();
+            auto next_dynamics = dynamics;
+            const auto next_motion = next_dynamics.step(command, static_cast<double>(block_frames) / sample_rate);
+            const auto mode = command.action == ptm::MasterControllerAction::Power
+                ? ptm::OperatingMode::Motoring
+                : (command.action == ptm::MasterControllerAction::Neutral
+                    ? ptm::OperatingMode::Coast : ptm::OperatingMode::ElectricBraking);
+            const auto operating = electrical.evaluate(
+                {current_motion.speed_mps, current_motion.acceleration_mps2, command.demand, mode}, timeline);
             auto runtime_inverter = profile.inverter;
             runtime_inverter.pwm_mode = snapshot.pwm_mode;
             runtime_inverter.carrier_frequency_hz = snapshot.pwm_mode == ptm::PwmMode::Synchronous
@@ -245,8 +256,8 @@ int main(int argc, char** argv) {
             auto lines = acoustic.evaluate(operating, profile.motor, runtime_inverter);
             if (!active_lines.empty()) inherit_continuous_phases(lines, active_lines);
             const double block_seconds = static_cast<double>(block_frames) / sample_rate;
-            const auto next_operating = electrical.evaluate({snapshot.vehicle_speed_mps, snapshot.acceleration_mps2,
-                snapshot.notch, snapshot.mode}, timeline + block_seconds);
+            const auto next_operating = electrical.evaluate(
+                {next_motion.speed_mps, next_motion.acceleration_mps2, command.demand, mode}, timeline + block_seconds);
             auto next_inverter = runtime_inverter;
             if (snapshot.pwm_mode == ptm::PwmMode::Synchronous)
                 next_inverter.carrier_frequency_hz = std::max(1.0, next_operating.electrical_frequency_hz) * snapshot.pulse_ratio;
@@ -255,7 +266,11 @@ int main(int argc, char** argv) {
             auto frames = to_frames(render_block(lines));
             const auto written = ring.write(frames.data(), frames.size());
             queued += written;
-            if (written == frames.size()) advance_continuous_phases(lines);
+            if (written == frames.size()) {
+                advance_continuous_phases(lines);
+                dynamics = std::move(next_dynamics);
+                motion = dynamics.state();
+            }
             active_lines = std::move(lines);
             timeline += static_cast<double>(written) / sample_rate;
         }
@@ -270,8 +285,16 @@ int main(int argc, char** argv) {
                 std::uint64_t current_generation = 0U;
                 { std::lock_guard<std::mutex> lock(control_mutex); snapshot = control;
                   current_generation = generation.load(std::memory_order_acquire); }
-                const auto operating = electrical.evaluate({snapshot.vehicle_speed_mps, snapshot.acceleration_mps2,
-                                                             snapshot.notch, snapshot.mode}, timeline);
+                const auto command = ptm::live_master_command(snapshot);
+                const auto current_motion = dynamics.state();
+                auto next_dynamics = dynamics;
+                const auto next_motion = next_dynamics.step(command, static_cast<double>(block_frames) / sample_rate);
+                const auto mode = command.action == ptm::MasterControllerAction::Power
+                    ? ptm::OperatingMode::Motoring
+                    : (command.action == ptm::MasterControllerAction::Neutral
+                        ? ptm::OperatingMode::Coast : ptm::OperatingMode::ElectricBraking);
+                const auto operating = electrical.evaluate(
+                    {current_motion.speed_mps, current_motion.acceleration_mps2, command.demand, mode}, timeline);
                 auto runtime_inverter = profile.inverter;
                 runtime_inverter.pwm_mode = snapshot.pwm_mode;
                 runtime_inverter.carrier_frequency_hz = snapshot.pwm_mode == ptm::PwmMode::Synchronous
@@ -280,8 +303,8 @@ int main(int argc, char** argv) {
                 auto lines = acoustic.evaluate(operating, profile.motor, runtime_inverter);
                 inherit_continuous_phases(lines, active_lines);
                 const double block_seconds = static_cast<double>(block_frames) / sample_rate;
-                const auto next_operating = electrical.evaluate({snapshot.vehicle_speed_mps, snapshot.acceleration_mps2,
-                    snapshot.notch, snapshot.mode}, timeline + block_seconds);
+                const auto next_operating = electrical.evaluate(
+                    {next_motion.speed_mps, next_motion.acceleration_mps2, command.demand, mode}, timeline + block_seconds);
                 auto next_inverter = runtime_inverter;
                 if (snapshot.pwm_mode == ptm::PwmMode::Synchronous)
                     next_inverter.carrier_frequency_hz = std::max(1.0, next_operating.electrical_frequency_hz) * snapshot.pulse_ratio;
@@ -295,6 +318,8 @@ int main(int argc, char** argv) {
                 }
                 if (ring.write(frames.data(), frames.size()) != frames.size()) continue;
                 advance_continuous_phases(lines);
+                dynamics = std::move(next_dynamics);
+                { std::lock_guard<std::mutex> lock(control_mutex); motion = dynamics.state(); }
                 active_lines = std::move(lines);
                 seen_generation = current_generation;
                 timeline += static_cast<double>(block_frames) / sample_rate;
@@ -310,10 +335,16 @@ int main(int argc, char** argv) {
         server.Get("/api/state", [&](const httplib::Request&, httplib::Response& response) {
             ptm::LiveControlState snapshot;
             { std::lock_guard<std::mutex> lock(control_mutex); snapshot = control; }
+            ptm::VehicleMotionState current_motion;
+            { std::lock_guard<std::mutex> lock(control_mutex); current_motion = motion; }
             const json state{{"playing", !stop.load(std::memory_order_acquire)},
-                             {"speed_mps", snapshot.vehicle_speed_mps},
-                             {"acceleration_mps2", snapshot.acceleration_mps2},
-                             {"notch", snapshot.notch}, {"mode", mode_name(snapshot.mode)},
+                             {"speed_mps", current_motion.speed_mps},
+                             {"speed_kmh", current_motion.speed_mps * 3.6},
+                             {"acceleration_mps2", current_motion.acceleration_mps2},
+                             {"master_position", snapshot.master_position},
+                             {"tractive_force_n", current_motion.tractive_force_n},
+                             {"electric_brake_force_n", current_motion.electric_brake_force_n},
+                             {"mechanical_brake_force_n", current_motion.mechanical_brake_force_n},
                              {"pwm_mode", pwm_mode_name(snapshot.pwm_mode)},
                              {"carrier_frequency_hz", snapshot.carrier_frequency_hz},
                              {"pulse_ratio", snapshot.pulse_ratio},
@@ -330,15 +361,9 @@ int main(int argc, char** argv) {
                 const auto body = json::parse(request.body);
                 std::lock_guard<std::mutex> lock(control_mutex);
                 auto next = control;
-                if (body.contains("speed_kmh")) next.vehicle_speed_mps = body.at("speed_kmh").get<double>() / 3.6;
-                if (body.contains("accel")) next.acceleration_mps2 = body.at("accel").get<double>();
-                if (body.contains("notch")) next.notch = body.at("notch").get<double>();
-                if (body.contains("mode")) {
-                    const auto mode = body.at("mode").get<std::string>();
-                    if (mode == "motoring") next.mode = ptm::OperatingMode::Motoring;
-                    else if (mode == "coast") next.mode = ptm::OperatingMode::Coast;
-                    else if (mode == "brake") next.mode = ptm::OperatingMode::ElectricBraking;
-                    else throw std::invalid_argument("mode must be motoring, coast or brake");
+                if (body.contains("master_position")) {
+                    const auto position = body.at("master_position").get<std::string>();
+                    next = ptm::parse_live_control("master=" + position, std::move(next));
                 }
                 if (body.contains("pwm_mode")) next.pwm_mode = parse_pwm_mode(body.at("pwm_mode").get<std::string>());
                 if (body.contains("carrier_frequency_hz")) next.carrier_frequency_hz = body.at("carrier_frequency_hz").get<double>();
