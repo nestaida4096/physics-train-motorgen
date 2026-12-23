@@ -1,0 +1,29 @@
+{
+  "name": "Generic 2-level induction motor (assumed test profile; not measured vehicle data)",
+  "vehicle": {
+    "wheel_diameter_m": 0.86,
+    "gear_ratio": 6
+  },
+  "inverter": {
+    "levels": 2,
+    "dc_link_voltage_v": 1500,
+    "carrier_frequency_hz": 900,
+    "pwm_mode": "asynchronous"
+  },
+  "motor": {
+    "type": "induction",
+    "pole_pairs": 2,
+    "rated_power_w": 180000,
+    "rated_voltage_v": 1100,
+    "stator_resistance_ohm": 0.08,
+    "rotor_resistance_ohm": 0.06,
+    "stator_leakage_inductance_h": 0.00035,
+    "rotor_leakage_inductance_h": 0.00035,
+    "magnetizing_inductance_h": 0.012,
+    "d_axis_inductance_h": 0.004,
+    "q_axis_inductance_h": 0.004,
+    "magnet_flux_wb": 0.8,
+    "rated_slip": 0.035,
+    "rated_current_a": 120
+  }
+}

@@ -139,3 +139,17 @@ BVE5向けデータ生成を実装し、プロファイル編集・比較・検�
 ## 進行管理
 
 各Phaseは、実装・自動テスト・成果物確認・ドキュメント更新を完了条件とする。後続Phaseへ進む際は、前Phaseの完了条件を満たしていることを確認する。未達項目、既知の近似、未検証の実車依存パラメータは明示して管理する。
+
+
+## Phase 1 completion status (2026-12-23)
+
+**Complete within documented Phase 1 scope.**
+
+Phase 1 acceptance checks are implemented and pass on Ubuntu and Windows in GitHub Actions for the latest branch head. Evidence includes:
+- JSON Schema Draft 2020-12 validation compared with the C++ runtime loader across valid, missing-field, wrong-type, enum, numeric-boundary, non-integer and optional/unknown-property fixtures.
+- Independent closed-form fixed-point references for induction and PMSM torque/current/flux at two operating points per motor family, with explicit tolerances. These are analytical regression references, not measured calibration or FEM validation.
+- Coherent DFT checks for fundamental amplitude in all five supported PWM modes, carrier presence in asynchronous/synchronous modes, and the one-pulse fifth-harmonic ratio.
+- Deterministic 720-case parameter sweep, kinematic references, operating-mode signs, time-series behavior, and invalid-input/sample-count checks.
+- Ubuntu and Windows CI builds, CTest, Linux smoke test, and successful build artifact publication.
+
+Phase 1 is complete as a foundation and steady-state electrical-model milestone. It does **not** claim a transient motor solver or vehicle-calibrated acoustic fidelity. Remaining physical simplifications are explicit: no transient flux integration, saturation, thermal model, dead time/device drops, NPC neutral-point balancing, full PMSM current control, or measured-vehicle calibration. These are follow-up improvements for later phases or model refinement, not blockers to the scoped Phase 1 foundation.
