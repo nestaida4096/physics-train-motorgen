@@ -69,24 +69,34 @@ void inherit_continuous_phases(std::vector<ptm::CabinSpectralLine>& next,
     }
 }
 
-void advance_continuous_phases(std::vector<ptm::CabinSpectralLine>& lines,
-                               const std::vector<ptm::CabinSpectralLine>* previous = nullptr) {
+void set_frequency_slopes(std::vector<ptm::CabinSpectralLine>& current,
+                          const std::vector<ptm::CabinSpectralLine>& next) {
     constexpr double block_seconds = static_cast<double>(block_frames) / sample_rate;
-    for (auto& line : lines) {
-        double start_frequency = line.frequency_hz;
-        if (previous) {
-            for (const auto& old : *previous) {
-                if (old.source_kind == line.source_kind && old.source_label == line.source_label) {
-                    start_frequency = old.frequency_hz;
-                    break;
-                }
+    std::vector<bool> used(next.size(), false);
+    for (auto& line : current) {
+        line.frequency_slope_hz_per_second = 0.0;
+        for (std::size_t i = 0; i < next.size(); ++i) {
+            if (!used[i] && line.source_kind == next[i].source_kind &&
+                line.source_label == next[i].source_label) {
+                line.frequency_slope_hz_per_second =
+                    (next[i].frequency_hz - line.frequency_hz) / block_seconds;
+                used[i] = true;
+                break;
             }
         }
-        // Trapezoidal integration reduces phase error while electrical frequency changes.
+    }
+}
+
+void advance_continuous_phases(std::vector<ptm::CabinSpectralLine>& lines) {
+    constexpr double block_seconds = static_cast<double>(block_frames) / sample_rate;
+    for (auto& line : lines) {
         const double advance = 2.0 * std::numbers::pi *
-            0.5 * (start_frequency + line.frequency_hz) * block_seconds;
+            (line.frequency_hz * block_seconds +
+             0.5 * line.frequency_slope_hz_per_second * block_seconds * block_seconds);
         line.left_phase_rad = std::remainder(line.left_phase_rad + advance, 2.0 * std::numbers::pi);
         line.right_phase_rad = std::remainder(line.right_phase_rad + advance, 2.0 * std::numbers::pi);
+        line.frequency_hz += line.frequency_slope_hz_per_second * block_seconds;
+        line.frequency_slope_hz_per_second = 0.0;
     }
 }
 
@@ -234,11 +244,18 @@ int main(int argc, char** argv) {
                 : snapshot.carrier_frequency_hz;
             auto lines = acoustic.evaluate(operating, profile.motor, runtime_inverter);
             if (!active_lines.empty()) inherit_continuous_phases(lines, active_lines);
+            const double block_seconds = static_cast<double>(block_frames) / sample_rate;
+            const auto next_operating = electrical.evaluate({snapshot.vehicle_speed_mps, snapshot.acceleration_mps2,
+                snapshot.notch, snapshot.mode}, timeline + block_seconds);
+            auto next_inverter = runtime_inverter;
+            if (snapshot.pwm_mode == ptm::PwmMode::Synchronous)
+                next_inverter.carrier_frequency_hz = std::max(1.0, next_operating.electrical_frequency_hz) * snapshot.pulse_ratio;
+            auto next_lines = acoustic.evaluate(next_operating, profile.motor, next_inverter);
+            set_frequency_slopes(lines, next_lines);
             auto frames = to_frames(render_block(lines));
             const auto written = ring.write(frames.data(), frames.size());
             queued += written;
-            if (written == frames.size())
-                advance_continuous_phases(lines, active_lines.empty() ? nullptr : &active_lines);
+            if (written == frames.size()) advance_continuous_phases(lines);
             active_lines = std::move(lines);
             timeline += static_cast<double>(written) / sample_rate;
         }
@@ -262,6 +279,14 @@ int main(int argc, char** argv) {
                     : snapshot.carrier_frequency_hz;
                 auto lines = acoustic.evaluate(operating, profile.motor, runtime_inverter);
                 inherit_continuous_phases(lines, active_lines);
+                const double block_seconds = static_cast<double>(block_frames) / sample_rate;
+                const auto next_operating = electrical.evaluate({snapshot.vehicle_speed_mps, snapshot.acceleration_mps2,
+                    snapshot.notch, snapshot.mode}, timeline + block_seconds);
+                auto next_inverter = runtime_inverter;
+                if (snapshot.pwm_mode == ptm::PwmMode::Synchronous)
+                    next_inverter.carrier_frequency_hz = std::max(1.0, next_operating.electrical_frequency_hz) * snapshot.pulse_ratio;
+                auto next_lines = acoustic.evaluate(next_operating, profile.motor, next_inverter);
+                set_frequency_slopes(lines, next_lines);
                 auto frames = to_frames(render_block(lines));
                 if (current_generation != seen_generation) {
                     auto old_frames = to_frames(render_block(active_lines));
@@ -269,7 +294,7 @@ int main(int argc, char** argv) {
                     std::copy(blended.begin(), blended.begin() + static_cast<std::ptrdiff_t>(transition_frames), frames.begin());
                 }
                 if (ring.write(frames.data(), frames.size()) != frames.size()) continue;
-                advance_continuous_phases(lines, &active_lines);
+                advance_continuous_phases(lines);
                 active_lines = std::move(lines);
                 seen_generation = current_generation;
                 timeline += static_cast<double>(block_frames) / sample_rate;
