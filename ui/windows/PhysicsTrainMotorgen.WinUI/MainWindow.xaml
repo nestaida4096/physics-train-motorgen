@@ -33,23 +33,27 @@
                 <Border Padding="20" CornerRadius="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
                     <StackPanel Spacing="12">
                         <TextBlock Text="マスコン" Style="{ThemeResource SubtitleTextBlockStyle}" />
-                        <UniformGrid Columns="5" HorizontalAlignment="Stretch">
-                            <Button Content="EB" Tag="EB" Click="Controller_Click" />
-                            <Button Content="B8" Tag="B8" Click="Controller_Click" />
-                            <Button Content="B7" Tag="B7" Click="Controller_Click" />
-                            <Button Content="B6" Tag="B6" Click="Controller_Click" />
-                            <Button Content="B5" Tag="B5" Click="Controller_Click" />
-                            <Button Content="B4" Tag="B4" Click="Controller_Click" />
-                            <Button Content="B3" Tag="B3" Click="Controller_Click" />
-                            <Button Content="B2" Tag="B2" Click="Controller_Click" />
-                            <Button Content="B1" Tag="B1" Click="Controller_Click" />
-                            <Button Content="N" Tag="N" Click="Controller_Click" />
-                            <Button Content="P1" Tag="P1" Click="Controller_Click" />
-                            <Button Content="P2" Tag="P2" Click="Controller_Click" />
-                            <Button Content="P3" Tag="P3" Click="Controller_Click" />
-                            <Button Content="P4" Tag="P4" Click="Controller_Click" />
-                            <Button Content="P5" Tag="P5" Click="Controller_Click" />
-                        </UniformGrid>
+                        <Grid ColumnSpacing="8" RowSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+                            <Button Grid.Row="0" Grid.Column="0" Content="EB" Tag="EB" Click="Controller_Click" />
+                            <Button Grid.Row="0" Grid.Column="1" Content="B8" Tag="B8" Click="Controller_Click" />
+                            <Button Grid.Row="0" Grid.Column="2" Content="B7" Tag="B7" Click="Controller_Click" />
+                            <Button Grid.Row="0" Grid.Column="3" Content="B6" Tag="B6" Click="Controller_Click" />
+                            <Button Grid.Row="0" Grid.Column="4" Content="B5" Tag="B5" Click="Controller_Click" />
+                            <Button Grid.Row="1" Grid.Column="0" Content="B4" Tag="B4" Click="Controller_Click" />
+                            <Button Grid.Row="1" Grid.Column="1" Content="B3" Tag="B3" Click="Controller_Click" />
+                            <Button Grid.Row="1" Grid.Column="2" Content="B2" Tag="B2" Click="Controller_Click" />
+                            <Button Grid.Row="1" Grid.Column="3" Content="B1" Tag="B1" Click="Controller_Click" />
+                            <Button Grid.Row="1" Grid.Column="4" Content="N" Tag="N" Click="Controller_Click" />
+                            <Button Grid.Row="2" Grid.Column="0" Content="P1" Tag="P1" Click="Controller_Click" />
+                            <Button Grid.Row="2" Grid.Column="1" Content="P2" Tag="P2" Click="Controller_Click" />
+                            <Button Grid.Row="2" Grid.Column="2" Content="P3" Tag="P3" Click="Controller_Click" />
+                            <Button Grid.Row="2" Grid.Column="3" Content="P4" Tag="P4" Click="Controller_Click" />
+                            <Button Grid.Row="2" Grid.Column="4" Content="P5" Tag="P5" Click="Controller_Click" />
+                        </Grid>
                         <TextBlock x:Name="SelectedController" Text="選択位置: P3" FontWeight="SemiBold" />
                     </StackPanel>
                 </Border>
