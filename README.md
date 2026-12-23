@@ -155,6 +155,6 @@ master=EB
 quit
 ```
 
-Direct speed= and accel= commands are rejected because speed and acceleration are vehicle-model outputs. The profile-driven PWM schedule selects asynchronous, synchronous and one-pulse operation from motor electrical frequency. The schedule thresholds remain configurable generic assumptions.
+Direct speed= and accel= commands are rejected because speed and acceleration are vehicle-model outputs. A brake-to-power transition requires an intermediate N position; EB remains latched until N resets it. The profile-driven PWM schedule selects asynchronous, synchronous and one-pulse operation from motor electrical frequency. The schedule thresholds remain configurable generic assumptions.
 
 The initial WinUI 3 / Fluent Design shell is under ui/windows/PhysicsTrainMotorgen.WinUI; it is currently a disconnected UI prototype. The browser-based ptm_live_gui remains as a temporary diagnostic tool and has not yet been removed. The dedicated visual PWM schedule editor, WinUI/core integration, audio continuity proof and physical-device validation remain outstanding.
