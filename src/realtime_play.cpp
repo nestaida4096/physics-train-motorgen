@@ -66,6 +66,9 @@ int main(int argc, char** argv) {
             for (std::size_t i = 0; i < count; ++i) staging[i] = convert(cursor + i);
             cursor += ring.write(staging.data(), count);
         }
+        // All PCM frames have been published. Subsequent zero-fill is normal stream
+        // completion, not a producer underrun.
+        ring.mark_finished();
         const auto drain_deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
         while (ring.available_frames() != 0U && std::chrono::steady_clock::now() < drain_deadline)
             std::this_thread::sleep_for(std::chrono::milliseconds(2));
@@ -77,7 +80,7 @@ int main(int argc, char** argv) {
                   << " callbacks=" << device.callback_count()
                   << " callback_max_ns=" << device.max_callback_time_ns()
                   << " drained=" << (drained ? "true" : "false") << '\n';
-        return drained && ring.overrun_frames() == 0U ? 0 : 3;
+        return drained && ring.overrun_frames() == 0U && ring.underrun_frames() == 0U ? 0 : 3;
     } catch (const std::exception& error) {
         std::cerr << "realtime playback error: " << error.what() << '\n';
         return 1;
