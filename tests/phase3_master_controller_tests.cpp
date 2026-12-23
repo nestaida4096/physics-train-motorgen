@@ -10,8 +10,14 @@ int main() {
         const auto eb = master_controller_command("EB");
         if (eb.action != MasterControllerAction::EmergencyBrake || eb.demand != 1.0)
             throw std::runtime_error("EB mapping failed");
-        double previous = 1.0;
-        for (int level = 8; level >= 1; --level) {
+
+        const auto b8 = master_controller_command("B8");
+        if (b8.action != MasterControllerAction::ServiceBrake ||
+            std::abs(b8.demand - 1.0) > 1e-12)
+            throw std::runtime_error("B8 maximum service brake mapping failed");
+
+        double previous = b8.demand;
+        for (int level = 7; level >= 1; --level) {
             const auto c = master_controller_command("B" + std::to_string(level));
             if (c.action != MasterControllerAction::ServiceBrake || !(c.demand < previous) ||
                 std::abs(c.demand - static_cast<double>(level) / 8.0) > 1e-12)
