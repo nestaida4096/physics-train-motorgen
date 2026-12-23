@@ -31,6 +31,7 @@ add("zero_wheel_diameter", lambda x: x["vehicle"].__setitem__("wheel_diameter_m"
 add("zero_dc_link", lambda x: x["inverter"].__setitem__("dc_link_voltage_v", 0))
 add("zero_stator_resistance", lambda x: x["motor"].__setitem__("stator_resistance_ohm", 0))
 add("non_integer_pole_pairs", lambda x: x["motor"].__setitem__("pole_pairs", 2.5))
+add("non_integer_inverter_levels", lambda x: x["inverter"].__setitem__("levels", 2.5))
 add("optional_unknown_field", lambda x: x["motor"].__setitem__("vendor_note", "allowed by runtime loader"), valid=True)
 
 failures = []

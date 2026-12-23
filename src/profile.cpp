@@ -39,6 +39,8 @@ VehicleProfile load_profile(const std::filesystem::path& path) {
     p.wheel_diameter_m = j.at("vehicle").at("wheel_diameter_m").get<double>();
     p.gear_ratio = j.at("vehicle").at("gear_ratio").get<double>();
     const auto& inverter = j.at("inverter");
+    if (!inverter.at("levels").is_number_integer())
+        throw std::invalid_argument("inverter.levels must be an integer");
     p.inverter.levels = inverter.at("levels").get<int>();
     p.inverter.dc_link_voltage_v = inverter.at("dc_link_voltage_v").get<double>();
     p.inverter.carrier_frequency_hz = inverter.at("carrier_frequency_hz").get<double>();
@@ -54,6 +56,8 @@ VehicleProfile load_profile(const std::filesystem::path& path) {
     if (type == "induction") p.motor.type = MotorType::Induction;
     else if (type == "pmsm") p.motor.type = MotorType::Pmsm;
     else throw std::invalid_argument("unsupported motor.type: " + type);
+    if (!motor.at("pole_pairs").is_number_integer())
+        throw std::invalid_argument("motor.pole_pairs must be an integer");
     p.motor.pole_pairs = motor.at("pole_pairs").get<int>();
     p.motor.rated_power_w = motor.at("rated_power_w").get<double>();
     p.motor.rated_voltage_v = motor.at("rated_voltage_v").get<double>();
