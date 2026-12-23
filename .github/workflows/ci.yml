@@ -34,10 +34,14 @@ jobs:
       - name: Acoustic report smoke test (Linux)
         run: ./build/ptm_acoustic_report profiles/generic-induction.json acoustic-spectrum.csv acoustic-sweep.csv acoustic-spectrum.svg
         if: runner.os == 'Linux'
+      - name: Offline WAV render smoke test (Linux)
+        run: ./build/ptm_render_wav profiles/generic-induction.json train-motor.wav 0.25 48000
+        if: runner.os == 'Linux'
       - name: Smoke test (Windows)
         run: |
           .\\build\\Release\\ptm_simulate.exe profiles/generic-induction.json
-          .\\build\\Release\\ptm_acoustic_report.exe profiles/generic-induction.json acoustic-spectrum.csv acoustic-sweep.csv
+          .\\build\\Release\\ptm_acoustic_report.exe profiles/generic-induction.json acoustic-spectrum.csv acoustic-sweep.csv acoustic-spectrum.svg
+          .\\build\\Release\\ptm_render_wav.exe profiles/generic-induction.json train-motor.wav 0.25 48000
         if: runner.os == 'Windows'
       - name: Upload Linux build
         if: runner.os == 'Linux' && success()
@@ -47,9 +51,12 @@ jobs:
           path: |
             build/ptm_simulate
             build/ptm_acoustic_report
+            build/ptm_render_wav
+            train-motor.wav
             acoustic-spectrum.csv
             acoustic-sweep.csv
             acoustic-spectrum.svg
+            docs/PHASE3_STAGE1_REFERENCE.md
             profiles/generic-induction.json
             profiles/profile.schema.json
             README.md
@@ -63,6 +70,8 @@ jobs:
           path: |
             build/Release/ptm_simulate.exe
             build/Release/ptm_acoustic_report.exe
+            build/Release/ptm_render_wav.exe
+            train-motor.wav
             acoustic-spectrum.csv
             acoustic-sweep.csv
             profiles/generic-induction.json
