@@ -153,3 +153,28 @@ Phase 1 acceptance checks are implemented and pass on Ubuntu and Windows in GitH
 - Ubuntu and Windows CI builds, CTest, Linux smoke test, and successful build artifact publication.
 
 Phase 1 is complete as a foundation and steady-state electrical-model milestone. It does **not** claim a transient motor solver or vehicle-calibrated acoustic fidelity. Remaining physical simplifications are explicit: no transient flux integration, saturation, thermal model, dead time/device drops, NPC neutral-point balancing, full PMSM current control, or measured-vehicle calibration. These are follow-up improvements for later phases or model refinement, not blockers to the scoped Phase 1 foundation.
+
+
+## Phase 2 progress (started 2026-12-23)
+
+**In progress — first frequency-domain vertical slice implemented.**
+
+Branch: `feature/phase-2-electromagnetic-acoustics`
+Tracking: [Issue #2](https://github.com/nestaida4096/physics-train-motorgen/issues/2)
+
+Implemented in the first slice:
+- Lumped Maxwell-stress force estimate using `p = B^2/(2 mu0)` and effective air-gap area.
+- Dominant twice-electrical-frequency force component and simplified carrier sidebands.
+- Independent modal response sets for motor, bogie, body, and cabin.
+- Separate stage outputs and left/right cabin pressure amplitudes and phase delays.
+- Regression tests for quadratic flux scaling, resonance, damping, deterministic output, stereo delay, and invalid mode parameters.
+
+Not yet complete for Phase 2:
+- Spatial electromagnetic force orders, slotting, and a fuller PWM harmonic family.
+- Explicit drive train / bearing / cooling-fan source models.
+- Measured or identified structural and cabin transfer functions.
+- Reflected/diffuse cabin acoustics and listener-position geometry.
+- Spectral analysis/visualization tools and broader parameter-sweep validation.
+- End-to-end acceptance review and Windows/Linux CI confirmation for the Phase 2 branch.
+
+All current acoustic/structural parameters are generic placeholders. The current output is a frequency-domain pressure spectrum, not a time-domain sound waveform; WAV and real-time audio remain Phase 3.

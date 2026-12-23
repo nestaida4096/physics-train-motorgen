@@ -74,10 +74,15 @@ std::vector<CabinSpectralLine> AcousticModel::evaluate(
     std::vector<std::pair<double, double>> sources;
     if (twice_electrical > 0.0) sources.emplace_back(twice_electrical, base_force_n);
     if (config_.pwm_force_ratio > 0.0) {
-        const double lower = inverter.carrier_frequency_hz - twice_electrical;
-        if (lower > 0.0) sources.emplace_back(lower, base_force_n * config_.pwm_force_ratio);
-        sources.emplace_back(inverter.carrier_frequency_hz + twice_electrical,
-                             base_force_n * config_.pwm_force_ratio);
+        if (twice_electrical > 1.0e-9) {
+            const double lower = inverter.carrier_frequency_hz - twice_electrical;
+            if (lower > 0.0) sources.emplace_back(lower, base_force_n * config_.pwm_force_ratio);
+            sources.emplace_back(inverter.carrier_frequency_hz + twice_electrical,
+                                 base_force_n * config_.pwm_force_ratio);
+        } else {
+            sources.emplace_back(inverter.carrier_frequency_hz,
+                                 base_force_n * config_.pwm_force_ratio);
+        }
     }
 
     std::vector<CabinSpectralLine> result;

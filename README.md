@@ -41,3 +41,26 @@ CMake fetches nlohmann/json 3.11.3 at configure time.
 Phase 1 has automated regression coverage for kinematics, a deterministic 720-case parameter sweep, JSON Schema/runtime acceptance parity, and analytical fixed-point references for induction and PMSM torque/current/flux. See [PHASE1_REFERENCE.md](PHASE1_REFERENCE.md) for equations, assumptions and tolerances.
 
 The analytical reference points are independent closed-form calculations at representative fixed operating points. They are not measured vehicle data, FEM results, or a comparison against a separately maintained motor solver. The model remains a steady-state engineering approximation; transient flux integration, saturation, thermal effects, dead time/device drops, detailed inverter balancing and full motor control are not included. PWM tests check representative switching behavior and spectral component presence, not a complete harmonic compliance envelope for every topology and modulation mode.
+
+## Phase 2: first electromagnetic-to-cabin spectral path
+
+The initial Phase 2 slice adds `AcousticModel` as a frequency-domain chain:
+electrical flux -> simplified Maxwell-stress force -> motor modal response ->
+bogie response -> body response -> cabin response. It emits discrete spectral
+lines, including the twice-electrical-frequency force component and simplified
+carrier sidebands, with separate left/right listener gains and phase delays.
+
+The Maxwell estimate uses
+`p = B^2 / (2 mu0)` and `F = p A_eff`. The configured effective area and
+flux-density conversion are lumped assumptions; this is not a spatial air-gap
+field solution. Each structural/acoustic stage uses a configurable sum of
+single-degree-of-freedom modal magnifications. Modal gains and stage gains are
+engineering placeholders, not measured transfer functions.
+
+This first slice is deliberately **not** a calibrated cabin waveform. It does
+not yet model spatial force orders, stator slotting, detailed PWM harmonic
+families, gear mesh/bearing/fan sources, distributed 3D structural paths,
+diffuse/reflected cabin fields, or measured transfer-function identification.
+It is a deterministic spectral backbone for those additions. The Phase 2
+scope and remaining acceptance work are tracked in
+[Issue #2](https://github.com/nestaida4096/physics-train-motorgen/issues/2).
