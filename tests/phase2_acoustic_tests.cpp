@@ -122,7 +122,8 @@ int main() {
                 sweep_header.find("motor_type") != std::string::npos &&
                 sweep_header.find("pwm_mode") != std::string::npos,
                 "sweep CSV exposes operating inputs, motor families and PWM modes");
-        const std::string first_sweep((std::istreambuf_iterator<char>(sweep_file)),
+        std::ifstream initial_sweep_file(sweep_path);
+        const std::string first_sweep((std::istreambuf_iterator<char>(initial_sweep_file)),
                                       std::istreambuf_iterator<char>());
         const auto repeat_rows = ptm::write_acoustic_parameter_sweep_csv(
             sweep_path, profile, {10.0, 20.0}, {0.5, 1.0});
