@@ -38,6 +38,10 @@ int main() {
         require(output[8].left == 0.0F && output[9].right == 0.0F,
                 "consumer underrun is zero-filled");
         require(ring.underrun_frames() == 2U, "ring reports underrun frame count");
+        ring.mark_finished();
+        require(ring.consume(output, 2U) == 0U, "finished stream zero-fills after final frame");
+        require(ring.underrun_frames() == 2U,
+                "normal end-of-stream silence is not counted as an underrun");
 
         const ptm::StereoFrame wrap_in[] = {{10.0F, -10.0F}, {11.0F, -11.0F}, {12.0F, -12.0F}};
         require(ring.write(wrap_in, 3U) == 3U, "ring writes after wraparound");
