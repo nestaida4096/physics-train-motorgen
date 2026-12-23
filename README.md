@@ -41,3 +41,41 @@ CMake fetches nlohmann/json 3.11.3 at configure time.
 Phase 1 has automated regression coverage for kinematics, a deterministic 720-case parameter sweep, JSON Schema/runtime acceptance parity, and analytical fixed-point references for induction and PMSM torque/current/flux. See [PHASE1_REFERENCE.md](PHASE1_REFERENCE.md) for equations, assumptions and tolerances.
 
 The analytical reference points are independent closed-form calculations at representative fixed operating points. They are not measured vehicle data, FEM results, or a comparison against a separately maintained motor solver. The model remains a steady-state engineering approximation; transient flux integration, saturation, thermal effects, dead time/device drops, detailed inverter balancing and full motor control are not included. PWM tests check representative switching behavior and spectral component presence, not a complete harmonic compliance envelope for every topology and modulation mode.
+
+## Phase 2: first electromagnetic-to-cabin spectral path
+
+The initial Phase 2 slice adds `AcousticModel` as a frequency-domain chain:
+electrical flux -> simplified Maxwell-stress force -> motor modal response ->
+bogie response -> body response -> cabin response. It emits discrete spectral
+lines, including the twice-electrical-frequency force component and simplified
+carrier sidebands, with separate left/right listener gains and phase delays.
+
+The Maxwell estimate uses
+`p = B^2 / (2 mu0)` and `F = p A_eff`. The configured effective area and
+flux-density conversion are lumped assumptions; this is not a spatial air-gap
+field solution. Each structural/acoustic stage uses a configurable sum of
+single-degree-of-freedom modal magnifications. Modal gains and stage gains are
+engineering placeholders, not measured transfer functions.
+
+This first slice is deliberately **not** a calibrated cabin waveform. It does
+not yet model spatial force orders, stator slotting, detailed PWM harmonic
+families, gear mesh/bearing/fan sources, distributed 3D structural paths,
+diffuse/reflected cabin fields, or measured transfer-function identification.
+It is a deterministic spectral backbone for those additions. The Phase 2
+scope and remaining acceptance work are tracked in
+[Issue #2](https://github.com/nestaida4096/physics-train-motorgen/issues/2).
+
+## Phase 2 staged implementation
+
+Phase 2 is being executed in two gated stages. **Stage 1 covers work packages 1–3**: expanded electromagnetic force orders/PWM sidebands, auxiliary gear/bearing/fan source lines, and optional measured transfer-function curve inputs for each transmission stage. The current source amplitudes and default modal parameters remain generic placeholders; the source and transfer interfaces are not evidence of vehicle calibration.
+
+Stage 1 reference: [PHASE2_STAGE1_REFERENCE.md](docs/PHASE2_STAGE1_REFERENCE.md). Stage 2 (cabin reflections/spatial geometry, diagnostics/visualization, parameter sweeps and full CI acceptance) starts only after Stage 1 implementation and CI validation.
+
+
+## Phase 2 Stage 2: cabin acoustics and diagnostics
+
+The cabin model now includes configurable rectangular cabin geometry, source/listener positions, separate left/right ear locations, and direct plus six first-order image-source reflections. Reflected pressures are summed as complex phasors using path-length phase and configurable wall/floor/ceiling pressure-reflection coefficients.
+
+The `ptm_acoustic_report` executable exports per-line spectrum/SPL diagnostics to CSV, a log-frequency left/right SPL plot to SVG, and a deterministic sweep across speed, notch, induction/PMSM motor family and all five supported PWM modes. Example: `./build/ptm_acoustic_report profiles/generic-induction.json acoustic-spectrum.csv acoustic-sweep.csv acoustic-spectrum.svg`.
+
+These results are diagnostic spectral lines, not broadband SPL or a playable waveform. The room model is first-order only; it does not include diffuse reverberation, frequency-dependent absorption, scattering, HRTFs or measured cabin impulse responses. Generic source, structural and room parameters are not vehicle calibration. See [PHASE2_STAGE2_REFERENCE.md](docs/PHASE2_STAGE2_REFERENCE.md).

@@ -153,3 +153,75 @@ Phase 1 acceptance checks are implemented and pass on Ubuntu and Windows in GitH
 - Ubuntu and Windows CI builds, CTest, Linux smoke test, and successful build artifact publication.
 
 Phase 1 is complete as a foundation and steady-state electrical-model milestone. It does **not** claim a transient motor solver or vehicle-calibrated acoustic fidelity. Remaining physical simplifications are explicit: no transient flux integration, saturation, thermal model, dead time/device drops, NPC neutral-point balancing, full PMSM current control, or measured-vehicle calibration. These are follow-up improvements for later phases or model refinement, not blockers to the scoped Phase 1 foundation.
+
+
+## Phase 2 progress (started 2026-12-23)
+
+**In progress — first frequency-domain vertical slice implemented.**
+
+Branch: `feature/phase-2-electromagnetic-acoustics`
+Tracking: [Issue #2](https://github.com/nestaida4096/physics-train-motorgen/issues/2)
+
+Implemented in the first slice:
+- Lumped Maxwell-stress force estimate using `p = B^2/(2 mu0)` and effective air-gap area.
+- Dominant twice-electrical-frequency force component and simplified carrier sidebands.
+- Independent modal response sets for motor, bogie, body, and cabin.
+- Separate stage outputs and left/right cabin pressure amplitudes and phase delays.
+- Regression tests for quadratic flux scaling, resonance, damping, deterministic output, stereo delay, and invalid mode parameters.
+
+Not yet complete for Phase 2:
+- Spatial electromagnetic force orders, slotting, and a fuller PWM harmonic family.
+- Explicit drive train / bearing / cooling-fan source models.
+- Measured or identified structural and cabin transfer functions.
+- Reflected/diffuse cabin acoustics and listener-position geometry.
+- Spectral analysis/visualization tools and broader parameter-sweep validation.
+- End-to-end acceptance review and Windows/Linux CI confirmation for the Phase 2 branch.
+
+All current acoustic/structural parameters are generic placeholders. The current output is a frequency-domain pressure spectrum, not a time-domain sound waveform; WAV and real-time audio remain Phase 3.
+
+
+## Phase 2 staged execution decision (2026-12-23)
+
+Phase 2 is split into two sequential gates:
+
+### Stage 1 — work packages 1–3
+1. Expanded electromagnetic excitation spectrum: electrical force orders, slot/rotor-pass terms, PWM carrier harmonics and sidebands.
+2. Auxiliary source paths: gear mesh, bearing characteristic, cooling-fan blade-pass.
+3. Identified transfer-function input: frequency/magnitude/phase tables for motor, bogie, body and cabin stages, with explicit measured-data provenance metadata.
+
+Stage 1 is not accepted until the new source/transfer tests and both Windows/Linux CI jobs pass. The current auxiliary-source amplitude ratios are intentionally placeholders, not physically calibrated forces. No measured vehicle FRF dataset is present in the repository.
+
+### Stage 2 — work packages 4–6
+4. Cabin reflections, diffuse/reverberant response and listener-position geometry.
+5. Diagnostics and visualization: source/stage spectra, SPL, spectral summaries and inspectable sample output.
+6. Deterministic parameter sweeps, end-to-end acceptance tests, artifacts and full Windows/Linux CI review.
+
+Stage 2 must not begin before Stage 1 is accepted. Phase 2 remains in progress until both stages satisfy the documented acceptance conditions.
+
+
+### Stage 1 acceptance record (2026-12-23)
+
+Stage 1 work packages 1–3 are implemented and accepted after Actions run [#53](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51270245891) passed on both Ubuntu and Windows. Configure, Build and Test passed on both platforms; Linux smoke test and both platform artifact uploads passed.
+
+### Stage 2 implementation progress (2026-12-23)
+
+Implemented on `feature/phase-2-electromagnetic-acoustics`:
+- Rectangular cabin geometry, source/listener positions and left/right ear offsets.
+- Direct plus six first-order image-source reflections, complex pressure summation, path-length phase and per-ear reflection gains.
+- Per-spectral-line SPL and stage/source diagnostics in CSV, plus a log-frequency left/right SPL SVG plot.
+- Deterministic speed/notch sweep across induction/PMSM motor types and all five supported PWM modes; `ptm_acoustic_report` CLI.
+- Regression coverage for direct-only/reflected paths, listener bounds, SPL diagnostics and sweep output.
+- CI smoke execution of both simulators/report tools on Windows and Linux, with generated reports and executables included in artifacts.
+
+The Stage 2 implementation passed Windows/Linux CI in Actions run [#51272603214](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51272603214). Configure, Build, Test and platform-specific report smoke checks passed on both platforms; Linux and Windows artifacts were uploaded successfully. A second PR validation run [#51272611199](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51272611199) also passed both platform jobs. The room model remains first-order, and SPL is per spectral line rather than broadband aggregate. Generic parameters are not measured vehicle data.
+
+
+### Stage 2 acceptance record (2026-12-23)
+
+**Accepted within documented Stage 2 scope.** Both the branch push run #51272603214 and PR run #51272611199 passed on Ubuntu and Windows. The passing jobs include configure, build, tests, platform-specific smoke checks and successful platform artifact publication.
+
+The Stage 2 outputs are:
+- Linux artifact: [physics-train-motorgen-linux-x86_64](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51272603214/artifacts/17636493389)
+- Windows artifact: [physics-train-motorgen-windows-x86_64](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51272603214/artifacts/17637301100)
+
+Phase 2 (Stages 1 and 2) is accepted within its documented frequency-domain scope. It does not claim measured-vehicle calibration, diffuse/high-order cabin reverberation, broadband SPL, or time-domain audio rendering. Phase 3 remains responsible for PCM/WAV and real-time playback.
