@@ -12,12 +12,23 @@ public sealed partial class MainWindow : Window
 {
     private IntPtr _engine;
     private readonly string _profilePath;
+    private readonly string _schedulePath;
     private readonly DispatcherQueueTimer _timer;
 
     public MainWindow()
     {
         InitializeComponent();
-        _profilePath = Path.Combine(AppContext.BaseDirectory, "profiles", "generic-induction.json");
+        var bundledProfiles = Path.Combine(AppContext.BaseDirectory, "profiles");
+        var userProfiles = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "PhysicsTrainMotorgen", "profiles");
+        Directory.CreateDirectory(userProfiles);
+        _profilePath = Path.Combine(userProfiles, "generic-induction.json");
+        _schedulePath = Path.Combine(userProfiles, "ui-pwm-schedule.json");
+        if (!File.Exists(_profilePath))
+            File.Copy(Path.Combine(bundledProfiles, "generic-induction.json"), _profilePath);
+        if (!File.Exists(_schedulePath))
+            File.Copy(Path.Combine(bundledProfiles, "ui-pwm-schedule.json"), _schedulePath);
         LoadProfileSummary();
         LoadPwmSchedule();
         try
@@ -76,8 +87,6 @@ public sealed partial class MainWindow : Window
         EditGear.Text = vehicle.GetProperty("gear_ratio").GetDouble().ToString("F3", System.Globalization.CultureInfo.InvariantCulture);
         EditMotorCount.Text = vehicle.GetProperty("motor_count").GetInt32().ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
-
-    private string _schedulePath => Path.Combine(AppContext.BaseDirectory, "profiles", "ui-pwm-schedule.json");
 
     private void LoadPwmSchedule()
     {
