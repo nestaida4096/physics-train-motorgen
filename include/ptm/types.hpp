@@ -26,8 +26,14 @@ struct MotorConfig {
     double rated_power_w{180000.0};
     double rated_voltage_v{1100.0};
     double stator_resistance_ohm{0.08};
-    double inductance_h{0.004};
-    double rated_flux_wb{0.8};
+    double rotor_resistance_ohm{0.06};
+    double stator_leakage_inductance_h{0.00035};
+    double rotor_leakage_inductance_h{0.00035};
+    double magnetizing_inductance_h{0.012};
+    double d_axis_inductance_h{0.004};
+    double q_axis_inductance_h{0.004};
+    double magnet_flux_wb{0.8};
+    double rated_slip{0.035};
 };
 struct VehicleProfile {
     std::string name{"Generic test vehicle"};
@@ -42,6 +48,7 @@ struct ElectricalState {
     double synchronous_speed_rad_s{0.0};
     double estimated_torque_nm{0.0};
     double estimated_current_rms_a{0.0};
+    double estimated_slip{0.0};
     std::array<double, 3> phase_voltage_v{0.0, 0.0, 0.0};
     std::array<int, 3> phase_switch_state{0, 0, 0};
 };

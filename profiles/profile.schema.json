@@ -6,39 +6,39 @@
   "properties": {
     "name": { "type": "string", "minLength": 1 },
     "vehicle": {
-      "type": "object",
-      "required": ["wheel_diameter_m", "gear_ratio"],
+      "type": "object", "required": ["wheel_diameter_m", "gear_ratio"],
       "properties": {
         "wheel_diameter_m": { "type": "number", "exclusiveMinimum": 0 },
         "gear_ratio": { "type": "number", "exclusiveMinimum": 0 }
-      },
-      "additionalProperties": false
+      }, "additionalProperties": false
     },
     "inverter": {
-      "type": "object",
-      "required": ["levels", "dc_link_voltage_v", "carrier_frequency_hz", "pwm_mode"],
+      "type": "object", "required": ["levels", "dc_link_voltage_v", "carrier_frequency_hz", "pwm_mode"],
       "properties": {
         "levels": { "enum": [2, 3] },
         "dc_link_voltage_v": { "type": "number", "exclusiveMinimum": 0 },
         "carrier_frequency_hz": { "type": "number", "exclusiveMinimum": 0 },
         "pwm_mode": { "enum": ["sinusoidal", "asynchronous", "synchronous", "overmodulation", "one_pulse"] }
-      },
-      "additionalProperties": false
+      }, "additionalProperties": false
     },
     "motor": {
       "type": "object",
-      "required": ["type", "pole_pairs", "rated_power_w", "rated_voltage_v", "stator_resistance_ohm", "inductance_h", "rated_flux_wb"],
+      "required": ["type", "pole_pairs", "rated_power_w", "rated_voltage_v", "stator_resistance_ohm", "rotor_resistance_ohm", "stator_leakage_inductance_h", "rotor_leakage_inductance_h", "magnetizing_inductance_h", "d_axis_inductance_h", "q_axis_inductance_h", "magnet_flux_wb", "rated_slip"],
       "properties": {
         "type": { "enum": ["induction", "pmsm"] },
         "pole_pairs": { "type": "integer", "minimum": 1 },
         "rated_power_w": { "type": "number", "exclusiveMinimum": 0 },
         "rated_voltage_v": { "type": "number", "exclusiveMinimum": 0 },
         "stator_resistance_ohm": { "type": "number", "exclusiveMinimum": 0 },
-        "inductance_h": { "type": "number", "exclusiveMinimum": 0 },
-        "rated_flux_wb": { "type": "number", "exclusiveMinimum": 0 }
-      },
-      "additionalProperties": false
+        "rotor_resistance_ohm": { "type": "number", "exclusiveMinimum": 0 },
+        "stator_leakage_inductance_h": { "type": "number", "exclusiveMinimum": 0 },
+        "rotor_leakage_inductance_h": { "type": "number", "exclusiveMinimum": 0 },
+        "magnetizing_inductance_h": { "type": "number", "exclusiveMinimum": 0 },
+        "d_axis_inductance_h": { "type": "number", "exclusiveMinimum": 0 },
+        "q_axis_inductance_h": { "type": "number", "exclusiveMinimum": 0 },
+        "magnet_flux_wb": { "type": "number", "exclusiveMinimum": 0 },
+        "rated_slip": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 }
+      }, "additionalProperties": false
     }
-  },
-  "additionalProperties": false
+  }, "additionalProperties": false
 }

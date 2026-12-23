@@ -2,22 +2,25 @@
 #include <nlohmann/json.hpp>
 #include <fstream>
 #include <stdexcept>
+#include <cmath>
 
 namespace ptm {
 using json = nlohmann::json;
 
 void validate_profile(const VehicleProfile& p) {
     if (p.name.empty()) throw std::invalid_argument("profile.name must not be empty");
-    if (!(p.wheel_diameter_m > 0.0)) throw std::invalid_argument("wheel_diameter_m must be positive");
-    if (!(p.gear_ratio > 0.0)) throw std::invalid_argument("gear_ratio must be positive");
+    if (!(p.wheel_diameter_m > 0.0) || !std::isfinite(p.wheel_diameter_m)) throw std::invalid_argument("wheel_diameter_m must be finite and positive");
+    if (!(p.gear_ratio > 0.0) || !std::isfinite(p.gear_ratio)) throw std::invalid_argument("gear_ratio must be finite and positive");
     if (p.inverter.levels != 2 && p.inverter.levels != 3) throw std::invalid_argument("inverter.levels must be 2 or 3");
-    if (!(p.inverter.dc_link_voltage_v > 0.0)) throw std::invalid_argument("dc_link_voltage_v must be positive");
-    if (!(p.inverter.carrier_frequency_hz > 0.0)) throw std::invalid_argument("carrier_frequency_hz must be positive");
+    if (!(p.inverter.dc_link_voltage_v > 0.0) || !(p.inverter.carrier_frequency_hz > 0.0)) throw std::invalid_argument("inverter voltages and frequencies must be positive");
     if (p.inverter.pole_pairs <= 0 || p.motor.pole_pairs <= 0) throw std::invalid_argument("pole_pairs must be positive");
-    if (!(p.motor.rated_power_w > 0.0) || !(p.motor.rated_voltage_v > 0.0))
-        throw std::invalid_argument("motor ratings must be positive");
-    if (!(p.motor.stator_resistance_ohm > 0.0) || !(p.motor.inductance_h > 0.0) || !(p.motor.rated_flux_wb > 0.0))
-        throw std::invalid_argument("motor electrical parameters must be positive");
+    if (!(p.motor.rated_power_w > 0.0) || !(p.motor.rated_voltage_v > 0.0)) throw std::invalid_argument("motor ratings must be positive");
+    const double params[] = {p.motor.stator_resistance_ohm, p.motor.rotor_resistance_ohm,
+        p.motor.stator_leakage_inductance_h, p.motor.rotor_leakage_inductance_h,
+        p.motor.magnetizing_inductance_h, p.motor.d_axis_inductance_h,
+        p.motor.q_axis_inductance_h, p.motor.magnet_flux_wb};
+    for (double value : params) if (!(value > 0.0) || !std::isfinite(value)) throw std::invalid_argument("motor electrical parameters must be finite and positive");
+    if (!(p.motor.rated_slip > 0.0 && p.motor.rated_slip < 1.0)) throw std::invalid_argument("motor.rated_slip must be between 0 and 1");
 }
 
 VehicleProfile load_profile(const std::filesystem::path& path) {
@@ -48,8 +51,14 @@ VehicleProfile load_profile(const std::filesystem::path& path) {
     p.motor.rated_power_w = motor.at("rated_power_w").get<double>();
     p.motor.rated_voltage_v = motor.at("rated_voltage_v").get<double>();
     p.motor.stator_resistance_ohm = motor.at("stator_resistance_ohm").get<double>();
-    p.motor.inductance_h = motor.at("inductance_h").get<double>();
-    p.motor.rated_flux_wb = motor.at("rated_flux_wb").get<double>();
+    p.motor.rotor_resistance_ohm = motor.value("rotor_resistance_ohm", p.motor.rotor_resistance_ohm);
+    p.motor.stator_leakage_inductance_h = motor.value("stator_leakage_inductance_h", p.motor.stator_leakage_inductance_h);
+    p.motor.rotor_leakage_inductance_h = motor.value("rotor_leakage_inductance_h", p.motor.rotor_leakage_inductance_h);
+    p.motor.magnetizing_inductance_h = motor.value("magnetizing_inductance_h", p.motor.magnetizing_inductance_h);
+    p.motor.d_axis_inductance_h = motor.value("d_axis_inductance_h", p.motor.d_axis_inductance_h);
+    p.motor.q_axis_inductance_h = motor.value("q_axis_inductance_h", p.motor.q_axis_inductance_h);
+    p.motor.magnet_flux_wb = motor.value("magnet_flux_wb", p.motor.magnet_flux_wb);
+    p.motor.rated_slip = motor.value("rated_slip", p.motor.rated_slip);
     validate_profile(p);
     return p;
 }
