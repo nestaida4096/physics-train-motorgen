@@ -88,6 +88,12 @@ void advance_phases(std::vector<ptm::CabinSpectralLine>& lines) {
 }
 
 std::vector<ptm::StereoFrame> render_frames(const std::vector<ptm::CabinSpectralLine>& lines) {
+    // Neutral at standstill (and very-low-speed coast) legitimately produces no
+    // acoustic sources. Treat that as a silent block; the PCM renderer's offline
+    // API rejects empty spectra, but the live producer must keep running so a
+    // later P1-P5 command can start vehicle motion and sound.
+    if (lines.empty()) return std::vector<ptm::StereoFrame>(block_frames);
+
     ptm::PcmRenderConfig config;
     config.sample_rate_hz = sample_rate;
     config.duration_seconds = block_seconds;
