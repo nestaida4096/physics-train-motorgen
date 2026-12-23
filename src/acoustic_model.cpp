@@ -1,6 +1,7 @@
 #include "ptm/acoustic_model.hpp"
 #include <algorithm>
 #include <cmath>
+#include <complex>
 #include <numbers>
 #include <stdexcept>
 #include <utility>
@@ -8,6 +9,7 @@
 namespace ptm {
 namespace {
 constexpr double mu0 = 4.0 * std::numbers::pi * 1.0e-7;
+constexpr double reference_pressure_pa = 20.0e-6;
 
 void validate_modes(const std::vector<StructuralMode>& modes, const char* stage) {
     for (const auto& mode : modes) {
@@ -55,6 +57,37 @@ bool finite_electrical(const ElectricalState& state) {
     return std::isfinite(state.electrical_frequency_hz) &&
            std::isfinite(state.stator_flux_wb) && std::isfinite(state.estimated_torque_nm);
 }
+double distance3(double ax, double ay, double az, double bx, double by, double bz) {
+    return std::sqrt((ax-bx)*(ax-bx) + (ay-by)*(ay-by) + (az-bz)*(az-bz));
+}
+struct Reflection { double x, y, z, coefficient; };
+std::pair<double,double> room_response(const AcousticConfig& c, double frequency,
+                                      double listener_y, double direct_distance) {
+    std::complex<double> sum{1.0, 0.0};
+    if (c.include_first_order_reflections) {
+        const Reflection images[] = {
+            {-c.source_x_m, c.source_y_m, c.source_z_m, c.wall_pressure_reflection},
+            {2.0*c.cabin_length_m-c.source_x_m, c.source_y_m, c.source_z_m, c.wall_pressure_reflection},
+            {c.source_x_m, -c.source_y_m, c.source_z_m, c.wall_pressure_reflection},
+            {c.source_x_m, 2.0*c.cabin_width_m-c.source_y_m, c.source_z_m, c.wall_pressure_reflection},
+            {c.source_x_m, c.source_y_m, -c.source_z_m, c.floor_pressure_reflection},
+            {c.source_x_m, c.source_y_m, 2.0*c.cabin_height_m-c.source_z_m, c.ceiling_pressure_reflection}
+        };
+        const double k = 2.0 * std::numbers::pi * frequency / c.sound_speed_mps;
+        for (const auto& image : images) {
+            const double path = distance3(image.x, image.y, image.z,
+                                          c.listener_x_m, listener_y, c.listener_z_m);
+            if (path <= 1.0e-9) continue;
+            const double amplitude = image.coefficient * direct_distance / path;
+            const double phase = -k * (path - direct_distance);
+            sum += std::polar(amplitude, phase);
+        }
+    }
+    return {std::abs(sum), std::arg(sum)};
+}
+double spl_db(double pressure) {
+    return pressure > 0.0 ? 20.0 * std::log10(pressure / reference_pressure_pa) : -std::numeric_limits<double>::infinity();
+}
 }
 
 AcousticModel::AcousticModel(AcousticConfig config) : config_(std::move(config)) {
@@ -63,7 +96,12 @@ AcousticModel::AcousticModel(AcousticConfig config) : config_(std::move(config))
         config_.cabin_static_pa_per_m, config_.left_gain, config_.right_gain,
         config_.left_delay_seconds, config_.right_delay_seconds, config_.slot_pass_ratio,
         config_.pwm_harmonic_decay, config_.gear_mesh_force_ratio, config_.bearing_order,
-        config_.bearing_force_ratio, config_.fan_speed_ratio, config_.fan_force_ratio};
+        config_.bearing_force_ratio, config_.fan_speed_ratio, config_.fan_force_ratio,
+        config_.cabin_length_m, config_.cabin_width_m, config_.cabin_height_m,
+        config_.source_x_m, config_.source_y_m, config_.source_z_m,
+        config_.listener_x_m, config_.listener_y_m, config_.listener_z_m,
+        config_.ear_spacing_m, config_.wall_pressure_reflection, config_.floor_pressure_reflection,
+        config_.ceiling_pressure_reflection, config_.sound_speed_mps};
     for (double value : scalars)
         if (!std::isfinite(value)) throw std::invalid_argument("acoustic configuration values must be finite");
     if (config_.effective_airgap_area_m2 <= 0.0 || config_.pwm_force_ratio < 0.0 ||
@@ -76,8 +114,24 @@ AcousticModel::AcousticModel(AcousticConfig config) : config_(std::move(config))
         config_.bearing_order <= 0.0 || config_.bearing_force_ratio < 0.0 ||
         config_.fan_speed_ratio < 0.0 || config_.fan_force_ratio < 0.0 ||
         config_.stator_slot_count <= 0 || config_.rotor_bar_count <= 0 ||
-        config_.gear_mesh_teeth <= 0 || config_.fan_blade_count <= 0)
-        throw std::invalid_argument("invalid acoustic source parameters");
+        config_.gear_mesh_teeth <= 0 || config_.fan_blade_count <= 0 ||
+        config_.cabin_length_m <= 0.0 || config_.cabin_width_m <= 0.0 ||
+        config_.cabin_height_m <= 0.0 || config_.sound_speed_mps <= 0.0 ||
+        config_.ear_spacing_m < 0.0 || config_.wall_pressure_reflection < 0.0 ||
+        config_.wall_pressure_reflection > 1.0 || config_.floor_pressure_reflection < 0.0 ||
+        config_.floor_pressure_reflection > 1.0 || config_.ceiling_pressure_reflection < 0.0 ||
+        config_.ceiling_pressure_reflection > 1.0)
+        throw std::invalid_argument("invalid acoustic source or cabin geometry parameters");
+    auto inside = [](double x, double extent) { return x >= 0.0 && x <= extent; };
+    if (!inside(config_.source_x_m, config_.cabin_length_m) ||
+        !inside(config_.source_y_m, config_.cabin_width_m) ||
+        !inside(config_.source_z_m, config_.cabin_height_m) ||
+        !inside(config_.listener_x_m, config_.cabin_length_m) ||
+        !inside(config_.listener_y_m, config_.cabin_width_m) ||
+        !inside(config_.listener_z_m, config_.cabin_height_m) ||
+        config_.listener_y_m - config_.ear_spacing_m/2.0 < 0.0 ||
+        config_.listener_y_m + config_.ear_spacing_m/2.0 > config_.cabin_width_m)
+        throw std::invalid_argument("source/listener coordinates must be inside the cabin");
     for (int order : config_.electromagnetic_force_orders)
         if (order <= 0) throw std::invalid_argument("electromagnetic force orders must be positive");
     for (int order : config_.pwm_carrier_orders)
@@ -137,7 +191,6 @@ std::vector<CabinSpectralLine> AcousticModel::evaluate(
                 static_cast<double>(sideband + 1), AcousticSourceKind::Electromagnetic, "pwm-upper-sideband");
         }
     }
-
     add(shaft_hz * static_cast<double>(config_.gear_mesh_teeth),
         base_force_n * config_.gear_mesh_force_ratio, AcousticSourceKind::GearMesh, "gear-mesh");
     add(shaft_hz * config_.bearing_order, base_force_n * config_.bearing_force_ratio,
@@ -162,11 +215,21 @@ std::vector<CabinSpectralLine> AcousticModel::evaluate(
             modal_gain(source.frequency, config_.cabin_modes) * ct.first;
         const double omega = 2.0 * std::numbers::pi * source.frequency;
         const double transfer_phase = mt.second + bt.second + bodyt.second + ct.second;
+        const double left_y = config_.listener_y_m - config_.ear_spacing_m/2.0;
+        const double right_y = config_.listener_y_m + config_.ear_spacing_m/2.0;
+        const double left_distance = distance3(config_.source_x_m, config_.source_y_m, config_.source_z_m,
+                                               config_.listener_x_m, left_y, config_.listener_z_m);
+        const double right_distance = distance3(config_.source_x_m, config_.source_y_m, config_.source_z_m,
+                                                config_.listener_x_m, right_y, config_.listener_z_m);
+        const auto left_room = room_response(config_, source.frequency, left_y, left_distance);
+        const auto right_room = room_response(config_, source.frequency, right_y, right_distance);
+        const double left_amp = cabin * config_.left_gain * left_room.first;
+        const double right_amp = cabin * config_.right_gain * right_room.first;
         result.push_back({source.frequency, source.kind, source.label, source.force,
-            motor_disp, bogie_disp, body_disp, cabin,
-            cabin * config_.left_gain, cabin * config_.right_gain,
-            transfer_phase - omega * config_.left_delay_seconds,
-            transfer_phase - omega * config_.right_delay_seconds});
+            motor_disp, bogie_disp, body_disp, cabin, left_amp, right_amp,
+            transfer_phase - omega * config_.left_delay_seconds + left_room.second,
+            transfer_phase - omega * config_.right_delay_seconds + right_room.second,
+            spl_db(left_amp), spl_db(right_amp), left_room.first, right_room.first});
     }
     return result;
 }
