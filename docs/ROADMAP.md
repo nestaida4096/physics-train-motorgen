@@ -213,4 +213,15 @@ Implemented on `feature/phase-2-electromagnetic-acoustics`:
 - Regression coverage for direct-only/reflected paths, listener bounds, SPL diagnostics and sweep output.
 - CI smoke execution of both simulators/report tools on Windows and Linux, with generated reports and executables included in artifacts.
 
-The Stage 2 implementation is awaiting Windows/Linux CI. The room model remains first-order, and SPL is per spectral line rather than broadband aggregate. Generic parameters are not measured vehicle data. Phase 2 is not complete until CI and artifact review pass.
+The Stage 2 implementation passed Windows/Linux CI in Actions run [#51272603214](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51272603214). Configure, Build, Test and platform-specific report smoke checks passed on both platforms; Linux and Windows artifacts were uploaded successfully. A second PR validation run [#51272611199](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51272611199) also passed both platform jobs. The room model remains first-order, and SPL is per spectral line rather than broadband aggregate. Generic parameters are not measured vehicle data.
+
+
+### Stage 2 acceptance record (2026-12-23)
+
+**Accepted within documented Stage 2 scope.** Both the branch push run #51272603214 and PR run #51272611199 passed on Ubuntu and Windows. The passing jobs include configure, build, tests, platform-specific smoke checks and successful platform artifact publication.
+
+The Stage 2 outputs are:
+- Linux artifact: [physics-train-motorgen-linux-x86_64](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51272603214/artifacts/17636493389)
+- Windows artifact: [physics-train-motorgen-windows-x86_64](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51272603214/artifacts/17637301100)
+
+Phase 2 (Stages 1 and 2) is accepted within its documented frequency-domain scope. It does not claim measured-vehicle calibration, diffuse/high-order cabin reverberation, broadband SPL, or time-domain audio rendering. Phase 3 remains responsible for PCM/WAV and real-time playback.
