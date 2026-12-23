@@ -139,3 +139,30 @@ BVE5向けデータ生成を実装し、プロファイル編集・比較・検�
 ## 進行管理
 
 各Phaseは、実装・自動テスト・成果物確認・ドキュメント更新を完了条件とする。後続Phaseへ進む際は、前Phaseの完了条件を満たしていることを確認する。未達項目、既知の近似、未検証の実車依存パラメータは明示して管理する。
+
+
+## Phase 1 validation status (2026-12-23)
+
+The following status records the current implementation and automated evidence. It is not a declaration that Phase 1 is complete.
+
+| Acceptance area | Current evidence | Status / remaining work |
+|---|---|---|
+| Profile construction and validation | JSON profile loader, schema, finite/positive checks, invalid-input tests | Implemented; add schema-vs-runtime parity tests |
+| Kinematic reference | Tests independently calculate wheel/gear/pole-pair conversion, induction slip frequency, and synchronous speed | Verified for the configured kinematic assumptions |
+| Motor torque/current reference | Equivalent-circuit and steady-state dq estimates are exercised and checked for finite values and sign | Not independently validated against a trusted solver or measured data; no accuracy tolerance can yet be claimed |
+| PWM mode behavior | Sampled switching-state bounds and relative transition counts across sinusoidal-average, asynchronous, synchronous, overmodulation, and one-pulse modes | Basic regression coverage only; harmonic spectrum, pulse pattern, modulation index, and reference-waveform tolerances remain |
+| Time-series behavior | Fixed-step API, sample-count bound, acceleration-based speed projection, and monotonic frequency test | Basic behavior verified; transient motor electrical states and vehicle dynamics are not modeled |
+| Numerical robustness | NaN, invalid notch, negative time/duration, and excessive sample count tests | Basic invalid-input handling verified; broad parameter sweeps and solver convergence/stability studies remain |
+| Cross-platform build | Ubuntu and Windows build, CTest, Linux smoke test, and artifact upload | CI run #21 succeeded |
+
+### Explicit Phase 1 exit gaps
+
+Phase 1 remains open until at least the following are completed:
+
+1. Add an independent induction-machine and PMSM reference calculation or a documented trusted reference dataset, with numerical tolerances for torque/current/flux across representative operating points.
+2. Add PWM waveform analysis that checks fundamental amplitude, carrier/pulse frequency, and selected harmonic magnitudes against independently computed references for each supported mode.
+3. Test profile JSON Schema and runtime validation parity, including malformed types, missing keys, non-finite values, and boundary values.
+4. Add deterministic parameter sweeps and numerical robustness checks across speed, notch, DC-link voltage, and motor parameter ranges.
+5. Keep the remaining physical simplifications explicit: no transient flux integration, saturation, thermal model, device dead time/drop, NPC neutral-point balancing, full PMSM current control, or measured-vehicle calibration.
+
+CI success demonstrates that the current implementation builds and its current regression suite passes on the two CI platforms. It does not replace the physical-reference and waveform-conformance evidence above.
