@@ -113,6 +113,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 8.0.428
+      - name: Verify selected .NET SDK
+        run: dotnet --info
       - name: Build WinUI 3 desktop shell
         run: dotnet build ui/windows/PhysicsTrainMotorgen.WinUI/PhysicsTrainMotorgen.WinUI.csproj --configuration Release
