@@ -106,3 +106,13 @@ jobs:
             README.md
           if-no-files-found: error
           retention-days: 30
+
+  build-winui:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build WinUI 3 desktop shell
+        run: dotnet build ui/windows/PhysicsTrainMotorgen.WinUI/PhysicsTrainMotorgen.WinUI.csproj --configuration Release
