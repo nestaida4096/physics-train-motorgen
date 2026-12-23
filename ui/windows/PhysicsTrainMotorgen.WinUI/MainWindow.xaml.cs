@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -18,11 +19,13 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         _profilePath = Path.Combine(AppContext.BaseDirectory, "profiles", "generic-induction.json");
         LoadProfileSummary();
+        LoadPwmSchedule();
         try
         {
             _engine = NativeEngine.ptm_engine_create(_profilePath);
             if (_engine == IntPtr.Zero)
                 throw new InvalidOperationException(NativeEngine.LastError());
+            ApplyCurrentPwmSchedule();
             StatusBar.Severity = InfoBarSeverity.Success;
             StatusBar.Title = "ネイティブエンジン接続済み";
             StatusBar.Message = "車両運動・電気・音響・リアルタイム音声を実行中";
@@ -68,6 +71,67 @@ public sealed partial class MainWindow : Window
         ProfileGear.Text = vehicle.GetProperty("gear_ratio").GetDouble().ToString("F3");
         ProfileMotors.Text = vehicle.GetProperty("motor_count").GetInt32().ToString();
         ProfileMotorType.Text = root.GetProperty("motor").GetProperty("type").GetString() ?? "unknown";
+        EditMass.Text = vehicle.GetProperty("mass_kg").GetDouble().ToString("F0", System.Globalization.CultureInfo.InvariantCulture);
+        EditWheel.Text = vehicle.GetProperty("wheel_diameter_m").GetDouble().ToString("F3", System.Globalization.CultureInfo.InvariantCulture);
+        EditGear.Text = vehicle.GetProperty("gear_ratio").GetDouble().ToString("F3", System.Globalization.CultureInfo.InvariantCulture);
+        EditMotorCount.Text = vehicle.GetProperty("motor_count").GetInt32().ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private string _schedulePath => Path.Combine(AppContext.BaseDirectory, "profiles", "ui-pwm-schedule.json");
+
+    private void LoadPwmSchedule()
+    {
+        if (!File.Exists(_schedulePath)) return;
+        using var doc = JsonDocument.Parse(File.ReadAllText(_schedulePath));
+        var root = doc.RootElement;
+        AsyncThreshold.Text = root.GetProperty("asynchronous_to_synchronous_hz").GetDouble().ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
+        OnePulseThreshold.Text = root.GetProperty("synchronous_to_one_pulse_hz").GetDouble().ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
+        Hysteresis.Text = root.GetProperty("hysteresis_hz").GetDouble().ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
+        CarrierFrequency.Text = root.GetProperty("asynchronous_carrier_hz").GetDouble().ToString("F1", System.Globalization.CultureInfo.InvariantCulture);
+        PulseRatio.Text = root.GetProperty("synchronous_pulse_ratio").GetInt32().ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private void ApplyCurrentPwmSchedule()
+    {
+        var a = double.Parse(AsyncThreshold.Text, System.Globalization.CultureInfo.InvariantCulture);
+        var b = double.Parse(OnePulseThreshold.Text, System.Globalization.CultureInfo.InvariantCulture);
+        var h = double.Parse(Hysteresis.Text, System.Globalization.CultureInfo.InvariantCulture);
+        var carrier = double.Parse(CarrierFrequency.Text, System.Globalization.CultureInfo.InvariantCulture);
+        var ratio = int.Parse(PulseRatio.Text, System.Globalization.CultureInfo.InvariantCulture);
+        if (NativeEngine.ptm_engine_set_pwm_schedule(_engine, a, b, h, carrier, ratio) == 0)
+            throw new InvalidOperationException(NativeEngine.LastError());
+    }
+
+    private void SaveProfile_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var mass = double.Parse(EditMass.Text, System.Globalization.CultureInfo.InvariantCulture);
+            var wheel = double.Parse(EditWheel.Text, System.Globalization.CultureInfo.InvariantCulture);
+            var gear = double.Parse(EditGear.Text, System.Globalization.CultureInfo.InvariantCulture);
+            var motors = int.Parse(EditMotorCount.Text, System.Globalization.CultureInfo.InvariantCulture);
+            if (!double.IsFinite(mass) || mass <= 0 || !double.IsFinite(wheel) || wheel <= 0 ||
+                !double.IsFinite(gear) || gear <= 0 || motors < 1 || motors > 32)
+                throw new ArgumentOutOfRangeException(nameof(mass), "質量・車輪径・歯車比は正数、電動機数は1～32で指定してください。");
+
+            var root = JsonNode.Parse(File.ReadAllText(_profilePath)) ??
+                throw new InvalidDataException("プロファイルJSONを読み込めません。");
+            var vehicle = root["vehicle"] ?? throw new InvalidDataException("vehicle section is missing.");
+            vehicle["mass_kg"] = mass;
+            vehicle["wheel_diameter_m"] = wheel;
+            vehicle["gear_ratio"] = gear;
+            vehicle["motor_count"] = motors;
+            var json = root.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+            var temp = _profilePath + ".tmp";
+            File.WriteAllText(temp, json);
+            File.Move(temp, _profilePath, true);
+            LoadProfileSummary();
+            ProfileSaveStatus.Text = "保存成功。新しい値はアプリ再起動時にエンジンへ反映されます。";
+        }
+        catch (Exception ex)
+        {
+            ProfileSaveStatus.Text = "保存・検証失敗: " + ex.Message;
+        }
     }
 
     private void NavigationView_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
@@ -118,7 +182,17 @@ public sealed partial class MainWindow : Window
             var ratio = int.Parse(PulseRatio.Text, System.Globalization.CultureInfo.InvariantCulture);
             if (NativeEngine.ptm_engine_set_pwm_schedule(_engine, a, b, h, carrier, ratio) == 0)
                 throw new InvalidOperationException(NativeEngine.LastError());
-            PwmValidation.Text = "検証成功。新しいPWMスケジュールをエンジンへ適用しました。";
+            var scheduleJson = JsonSerializer.Serialize(new
+            {
+                asynchronous_to_synchronous_hz = a,
+                synchronous_to_one_pulse_hz = b,
+                hysteresis_hz = h,
+                asynchronous_carrier_hz = carrier,
+                synchronous_pulse_ratio = ratio,
+                provenance = "generic development assumption; not measured vehicle data"
+            }, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(_schedulePath, scheduleJson);
+            PwmValidation.Text = "検証成功。エンジンへ適用し、JSONへ保存しました。";
             StatusBar.Severity = InfoBarSeverity.Success;
             StatusBar.Message = "PWMスケジュールを更新しました。";
         }
