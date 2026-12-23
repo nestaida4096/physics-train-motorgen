@@ -318,3 +318,14 @@ Phase 3 is not complete until:
 - Windows/Linux core CI passes, and Windows UI CI builds and runs smoke tests.
 - The known limitations and whether parameters are measured or assumed are documented.
 
+
+### Stage 3 implementation progress (2026-12-23)
+
+Implemented on feature/phase-3-pcm-wav-realtime:
+- Added vehicle mass, rotating-mass allowance, motor count, drive efficiency, traction/braking force limits and Davis resistance coefficients to the profile model, JSON loader/runtime validation and JSON Schema.
+- Added a deterministic longitudinal force-balance integrator. Master-controller traction is limited by the rated-torque / constant-power envelope, gear ratio, motor count, drive efficiency, maximum tractive force and a generic adhesion ceiling. Service braking separates estimated electric-braking force from the mechanical residual; EB uses its emergency-brake force limit.
+- Connected ptm_live_play to the vehicle integrator. The live operator now changes only the master-controller position; speed and acceleration are derived outputs. Direct speed= and accel= commands are rejected.
+- Added regression coverage for traction from rest, neutral coast, service/emergency braking, standstill clamping, invalid time steps and deterministic integration.
+- Added Stage 3 reference documentation at docs/PHASE3_STAGE3_VEHICLE_DYNAMICS.md.
+
+The generic vehicle parameters are assumed development values, not measured vehicle data. This is a single-body longitudinal model; consist/coupler dynamics, grade and curve resistance, wheel-slip control, brake build-up delay, pneumatic propagation, regenerative power limits and thermal effects remain out of scope. The Stage 3 code still requires Windows/Linux CI confirmation before acceptance.
