@@ -1,8 +1,12 @@
 #include "ptm/acoustic_model.hpp"
+#include "ptm/acoustic_analysis.hpp"
 #include "ptm/electrical_model.hpp"
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <filesystem>
+#include <fstream>
+#include <string>
 #include <stdexcept>
 
 static void require(bool value, const char* message) {
