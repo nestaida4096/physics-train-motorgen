@@ -11,6 +11,10 @@ struct StereoFrame {
     float right{0.0F};
 };
 
+// Producer-side linear transition helper; never called from the device callback.
+void crossfade_stereo_frames(const StereoFrame* previous, const StereoFrame* next,
+                             StereoFrame* output, std::size_t count) noexcept;
+
 class SpscAudioRingBuffer {
 public:
     explicit SpscAudioRingBuffer(std::size_t capacity_frames);
