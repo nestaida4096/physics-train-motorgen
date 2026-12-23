@@ -3,7 +3,6 @@
 #include <cstdint>
 #include <atomic>
 #include <memory>
-#include <vector>
 
 namespace ptm {
 
@@ -16,15 +15,6 @@ struct StereoFrame {
 void crossfade_stereo_frames(const StereoFrame* previous, const StereoFrame* next,
                              StereoFrame* output, std::size_t count) noexcept;
 
-class AudioBlockCrossfader {
-public:
-    explicit AudioBlockCrossfader(std::size_t crossfade_frames);
-    // Producer-thread only. The block must contain at least crossfade_frames samples.
-    void process(StereoFrame* block, std::size_t frame_count);
-private:
-    std::vector<StereoFrame> previous_tail_;
-    bool has_previous_{false};
-};
 
 class SpscAudioRingBuffer {
 public:
