@@ -5,6 +5,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <limits>
 #include <stdexcept>
 #include <string>
 
@@ -117,6 +118,12 @@ int main() {
         try { (void)ptm::render_stereo_pcm({line}, invalid); }
         catch (const std::invalid_argument&) { rejected = true; }
         require(rejected, "unsupported bit depth rejected");
+        auto invalid_slope = line;
+        invalid_slope.frequency_slope_hz_per_second = std::numeric_limits<double>::quiet_NaN();
+        rejected = false;
+        try { (void)ptm::render_stereo_pcm({invalid_slope}, config); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        require(rejected, "non-finite frequency slope rejected");
 
         std::cout << "Phase 3 offline PCM/WAV tests passed\n";
         return 0;
