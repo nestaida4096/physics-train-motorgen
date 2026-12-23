@@ -70,26 +70,8 @@ int main(int argc, char** argv) {
         std::mutex control_mutex;
         std::atomic<bool> stop{false};
         std::atomic<std::uint64_t> generation{0};
-        std::thread input_thread([&] {
-            std::string line;
-            while (std::getline(std::cin, line)) {
-                if (line == "quit") { stop.store(true, std::memory_order_release); break; }
-                try {
-                    std::lock_guard<std::mutex> lock(control_mutex);
-                    control = ptm::parse_live_control(line, control);
-                    generation.fetch_add(1U, std::memory_order_release);
-                    std::cout << "control accepted: speed=" << control.vehicle_speed_mps
-                              << " accel=" << control.acceleration_mps2
-                              << " notch=" << control.notch << '\n';
-                } catch (const std::exception& error) {
-                    std::cerr << "control rejected: " << error.what() << '\n';
-                }
-            }
-            stop.store(true, std::memory_order_release);
-        });
-
         std::vector<ptm::CabinSpectralLine> active_lines;
-        std::vector<ptm::StereoFrame> previous(block_frames), next(block_frames), blended(block_frames);
+        std::vector<ptm::StereoFrame> blended(block_frames);
         std::uint64_t seen_generation = UINT64_MAX;
         std::size_t queued = 0U;
         double timeline = 0.0;
@@ -108,12 +90,31 @@ int main(int argc, char** argv) {
         }
         if (queued < 4096U) throw std::runtime_error("unable to prefill live audio ring");
         device.start();
+        std::thread input_thread([&] {
+            std::string line;
+            while (std::getline(std::cin, line)) {
+                if (line == "quit") { stop.store(true, std::memory_order_release); break; }
+                try {
+                    std::lock_guard<std::mutex> lock(control_mutex);
+                    control = ptm::parse_live_control(line, control);
+                    generation.fetch_add(1U, std::memory_order_release);
+                    std::cout << "control accepted: speed=" << control.vehicle_speed_mps
+                              << " accel=" << control.acceleration_mps2
+                              << " notch=" << control.notch << '\n';
+                } catch (const std::exception& error) {
+                    std::cerr << "control rejected: " << error.what() << '\n';
+                }
+            }
+            stop.store(true, std::memory_order_release);
+        });
+        seen_generation = generation.load(std::memory_order_acquire);
         while (!stop.load(std::memory_order_acquire)) {
             const auto free = ring.capacity_frames() - ring.available_frames();
             if (free < block_frames) { std::this_thread::sleep_for(std::chrono::milliseconds(1)); continue; }
             ptm::LiveControlState snapshot;
-            { std::lock_guard<std::mutex> lock(control_mutex); snapshot = control; }
-            const auto current_generation = generation.load(std::memory_order_acquire);
+            std::uint64_t current_generation = 0U;
+            { std::lock_guard<std::mutex> lock(control_mutex); snapshot = control;
+              current_generation = generation.load(std::memory_order_acquire); }
             const auto state = electrical.evaluate({snapshot.vehicle_speed_mps, snapshot.acceleration_mps2,
                                                     snapshot.notch, snapshot.mode}, timeline);
             auto lines = acoustic.evaluate(state, profile.motor, profile.inverter);
