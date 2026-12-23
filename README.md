@@ -64,3 +64,9 @@ diffuse/reflected cabin fields, or measured transfer-function identification.
 It is a deterministic spectral backbone for those additions. The Phase 2
 scope and remaining acceptance work are tracked in
 [Issue #2](https://github.com/nestaida4096/physics-train-motorgen/issues/2).
+
+## Phase 2 staged implementation
+
+Phase 2 is being executed in two gated stages. **Stage 1 covers work packages 1–3**: expanded electromagnetic force orders/PWM sidebands, auxiliary gear/bearing/fan source lines, and optional measured transfer-function curve inputs for each transmission stage. The current source amplitudes and default modal parameters remain generic placeholders; the source and transfer interfaces are not evidence of vehicle calibration.
+
+Stage 1 reference: [PHASE2_STAGE1_REFERENCE.md](docs/PHASE2_STAGE1_REFERENCE.md). Stage 2 (cabin reflections/spatial geometry, diagnostics/visualization, parameter sweeps and full CI acceptance) starts only after Stage 1 implementation and CI validation.

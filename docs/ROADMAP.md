@@ -178,3 +178,22 @@ Not yet complete for Phase 2:
 - End-to-end acceptance review and Windows/Linux CI confirmation for the Phase 2 branch.
 
 All current acoustic/structural parameters are generic placeholders. The current output is a frequency-domain pressure spectrum, not a time-domain sound waveform; WAV and real-time audio remain Phase 3.
+
+
+## Phase 2 staged execution decision (2026-12-23)
+
+Phase 2 is split into two sequential gates:
+
+### Stage 1 — work packages 1–3
+1. Expanded electromagnetic excitation spectrum: electrical force orders, slot/rotor-pass terms, PWM carrier harmonics and sidebands.
+2. Auxiliary source paths: gear mesh, bearing characteristic, cooling-fan blade-pass.
+3. Identified transfer-function input: frequency/magnitude/phase tables for motor, bogie, body and cabin stages, with explicit measured-data provenance metadata.
+
+Stage 1 is not accepted until the new source/transfer tests and both Windows/Linux CI jobs pass. The current auxiliary-source amplitude ratios are intentionally placeholders, not physically calibrated forces. No measured vehicle FRF dataset is present in the repository.
+
+### Stage 2 — work packages 4–6
+4. Cabin reflections, diffuse/reverberant response and listener-position geometry.
+5. Diagnostics and visualization: source/stage spectra, SPL, spectral summaries and inspectable sample output.
+6. Deterministic parameter sweeps, end-to-end acceptance tests, artifacts and full Windows/Linux CI review.
+
+Stage 2 must not begin before Stage 1 is accepted. Phase 2 remains in progress until both stages satisfy the documented acceptance conditions.
