@@ -23,6 +23,13 @@ constexpr std::uint32_t sample_rate = 48000U;
 constexpr std::size_t block_frames = 480U;
 constexpr std::size_t transition_frames = 128U;
 ptm::PcmAudio render_block(const std::vector<ptm::CabinSpectralLine>& source, double timeline_seconds) {
+    if (source.empty()) {
+        ptm::PcmAudio silence;
+        silence.sample_rate_hz = sample_rate;
+        silence.bits_per_sample = 16U;
+        silence.interleaved_samples.assign(block_frames * 2U, 0);
+        return silence;
+    }
     auto lines = source;
     for (auto& line : lines) {
         const double phase_advance = 2.0 * std::numbers::pi * line.frequency_hz * timeline_seconds;
