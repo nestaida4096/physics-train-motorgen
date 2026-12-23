@@ -135,12 +135,26 @@ Speed is displayed in km/h and converted to m/s internally. Acceleration is in m
 
 ## Phase 3 revised control foundations
 
-The live-control core now includes a master-controller vocabulary (`EB`, `B8`–`B1`, `N`, `P1`–`P5`) and a profile-authorable PWM schedule foundation. The generic schedule sample is explicitly an assumed development profile, not data measured from a real train.
+The live-control core uses a master-controller vocabulary (EB, B8–B1, N, P1–P5). The operator sets the master-controller position only; vehicle speed and acceleration are calculated by the longitudinal vehicle-dynamics model.
 
-Validate the sample schedule after building:
+The vehicle profile contains mass, rotating-mass allowance, motor count, drive efficiency, traction/braking force limits and Davis running-resistance coefficients. The generic values are assumed software-development parameters, not measured data for a real train. The model and its limits are documented in [PHASE3_STAGE3_VEHICLE_DYNAMICS.md](docs/PHASE3_STAGE3_VEHICLE_DYNAMICS.md).
 
-```powershell
-.\build\Release\ptm_pwm_schedule_tool.exe --validate profiles/generic-pwm-schedule.json
+Run the interactive console:
+
+```sh
+./build/ptm_live_play profiles/generic-induction.json
 ```
 
-The current schedule controller selects asynchronous PWM at low electrical frequency, synchronous PWM in the middle range, and one-pulse operation at high frequency, with configurable hysteresis. Current starter thresholds (12 Hz and 75 Hz) are placeholders and must not be treated as universal vehicle values. The live CLI accepts master positions through `master=EB`, `master=B8` ... `master=B1`, `master=N`, and `master=P1` ... `master=P5`. This is a control-input foundation; a full vehicle dynamics model and the native WinUI 3 application remain in progress.
+Example commands:
+
+```text
+master=P3
+master=N
+master=B4
+master=EB
+quit
+```
+
+Direct speed= and accel= commands are rejected because speed and acceleration are vehicle-model outputs. The profile-driven PWM schedule selects asynchronous, synchronous and one-pulse operation from motor electrical frequency. The schedule thresholds remain configurable generic assumptions.
+
+The initial WinUI 3 / Fluent Design shell is under ui/windows/PhysicsTrainMotorgen.WinUI; it is currently a disconnected UI prototype. The browser-based ptm_live_gui remains as a temporary diagnostic tool and has not yet been removed. The dedicated visual PWM schedule editor, WinUI/core integration, audio continuity proof and physical-device validation remain outstanding.
