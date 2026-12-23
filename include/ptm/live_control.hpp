@@ -11,11 +11,16 @@ struct LiveControlState {
     double acceleration_mps2{0.0};
     double notch{0.7};
     OperatingMode mode{OperatingMode::Motoring};
+    PwmMode pwm_mode{PwmMode::Asynchronous};
+    double carrier_frequency_hz{900.0};
+    int pulse_ratio{15};
 };
 inline void validate_live_control(const LiveControlState& s) {
     if (!std::isfinite(s.vehicle_speed_mps) || s.vehicle_speed_mps < 0.0 || s.vehicle_speed_mps > 150.0 ||
         !std::isfinite(s.acceleration_mps2) || s.acceleration_mps2 < -3.0 || s.acceleration_mps2 > 3.0 ||
-        !std::isfinite(s.notch) || s.notch < 0.0 || s.notch > 1.0)
+        !std::isfinite(s.notch) || s.notch < 0.0 || s.notch > 1.0 ||
+        !std::isfinite(s.carrier_frequency_hz) || s.carrier_frequency_hz < 300.0 || s.carrier_frequency_hz > 12000.0 ||
+        s.pulse_ratio < 3 || s.pulse_ratio > 31 || (s.pulse_ratio % 2) == 0)
         throw std::invalid_argument("live control requires speed [0,150] m/s, acceleration [-3,3] m/s^2, notch [0,1]");
 }
 inline LiveControlState parse_live_control(const std::string& command, LiveControlState current) {
