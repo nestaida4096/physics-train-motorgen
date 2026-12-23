@@ -107,7 +107,6 @@ int main(int argc, char** argv) {
             }
             stop.store(true, std::memory_order_release);
         });
-        seen_generation = generation.load(std::memory_order_acquire);
         while (!stop.load(std::memory_order_acquire)) {
             const auto free = ring.capacity_frames() - ring.available_frames();
             if (free < block_frames) { std::this_thread::sleep_for(std::chrono::milliseconds(1)); continue; }
