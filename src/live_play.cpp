@@ -1,0 +1,147 @@
+#include "ptm/acoustic_model.hpp"
+#include "ptm/electrical_model.hpp"
+#include "ptm/live_control.hpp"
+#include "ptm/pcm_renderer.hpp"
+#include "ptm/profile.hpp"
+#include "ptm/realtime_audio.hpp"
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <exception>
+#include <iostream>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <vector>
+
+namespace {
+constexpr std::uint32_t sample_rate = 48000U;
+constexpr std::size_t block_frames = 480U;
+constexpr std::size_t transition_frames = 128U;
+ptm::PcmAudio render_block(const std::vector<ptm::CabinSpectralLine>& source, double timeline_seconds) {
+    auto lines = source;
+    for (auto& line : lines) {
+        const double phase_advance = 2.0 * std::numbers::pi * line.frequency_hz * timeline_seconds;
+        line.left_phase_rad += phase_advance;
+        line.right_phase_rad += phase_advance;
+    }
+    ptm::PcmRenderConfig config;
+    config.sample_rate_hz = sample_rate;
+    config.duration_seconds = static_cast<double>(block_frames) / sample_rate;
+    config.fade_in_seconds = 0.0;
+    config.fade_out_seconds = 0.0;
+    config.bits_per_sample = 16U;
+    config.gain = 0.05;
+    return ptm::render_stereo_pcm(lines, config);
+}
+std::vector<ptm::StereoFrame> to_frames(const ptm::PcmAudio& pcm) {
+    std::vector<ptm::StereoFrame> frames(block_frames);
+    constexpr float scale = 1.0F / 32767.0F;
+    for (std::size_t i = 0; i < block_frames; ++i) {
+        frames[i] = {static_cast<float>(pcm.interleaved_samples[i * 2U]) * scale,
+                     static_cast<float>(pcm.interleaved_samples[i * 2U + 1U]) * scale};
+    }
+    return frames;
+}
+}
+int main(int argc, char** argv) {
+    if (argc == 2 && std::string(argv[1]) == "--help") {
+        std::cout << "usage: ptm_live_play <profile.json> [sample_rate_hz=48000]\n"
+                  << "commands: speed=20 accel=0 notch=0.7 mode=motoring|coast|brake; quit\n";
+        return 0;
+    }
+    if (argc < 2 || argc > 3) {
+        std::cerr << "usage: ptm_live_play <profile.json> [sample_rate_hz=48000]\n";
+        return 2;
+    }
+    try {
+        if (argc == 3 && std::stoul(argv[2]) != sample_rate)
+            throw std::invalid_argument("live playback currently requires 48000 Hz");
+        const auto profile = ptm::load_profile(argv[1]);
+        const ptm::ElectricalModel electrical(profile);
+        const ptm::AcousticModel acoustic;
+        ptm::SpscAudioRingBuffer ring(16384U);
+        ptm::RealtimeAudioDevice device(ring, sample_rate);
+        ptm::LiveControlState control;
+        std::mutex control_mutex;
+        std::atomic<bool> stop{false};
+        std::atomic<std::uint64_t> generation{0};
+        std::thread input_thread([&] {
+            std::string line;
+            while (std::getline(std::cin, line)) {
+                if (line == "quit") { stop.store(true, std::memory_order_release); break; }
+                try {
+                    std::lock_guard<std::mutex> lock(control_mutex);
+                    control = ptm::parse_live_control(line, control);
+                    generation.fetch_add(1U, std::memory_order_release);
+                    std::cout << "control accepted: speed=" << control.vehicle_speed_mps
+                              << " accel=" << control.acceleration_mps2
+                              << " notch=" << control.notch << '\n';
+                } catch (const std::exception& error) {
+                    std::cerr << "control rejected: " << error.what() << '\n';
+                }
+            }
+            stop.store(true, std::memory_order_release);
+        });
+
+        std::vector<ptm::CabinSpectralLine> active_lines;
+        std::vector<ptm::StereoFrame> previous(block_frames), next(block_frames), blended(block_frames);
+        std::uint64_t seen_generation = UINT64_MAX;
+        std::size_t queued = 0U;
+        double timeline = 0.0;
+        std::uint64_t rendered_blocks = 0U;
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while (queued < 8192U && std::chrono::steady_clock::now() < deadline) {
+            ptm::LiveControlState snapshot;
+            { std::lock_guard<std::mutex> lock(control_mutex); snapshot = control; }
+            const auto state = electrical.evaluate({snapshot.vehicle_speed_mps, snapshot.acceleration_mps2,
+                                                    snapshot.notch, snapshot.mode}, timeline);
+            active_lines = acoustic.evaluate(state, profile.motor, profile.inverter);
+            auto frames = to_frames(render_block(active_lines, timeline));
+            const auto written = ring.write(frames.data(), frames.size());
+            queued += written;
+            timeline += static_cast<double>(written) / sample_rate;
+        }
+        if (queued < 4096U) throw std::runtime_error("unable to prefill live audio ring");
+        device.start();
+        while (!stop.load(std::memory_order_acquire)) {
+            const auto free = ring.capacity_frames() - ring.available_frames();
+            if (free < block_frames) { std::this_thread::sleep_for(std::chrono::milliseconds(1)); continue; }
+            ptm::LiveControlState snapshot;
+            { std::lock_guard<std::mutex> lock(control_mutex); snapshot = control; }
+            const auto current_generation = generation.load(std::memory_order_acquire);
+            const auto state = electrical.evaluate({snapshot.vehicle_speed_mps, snapshot.acceleration_mps2,
+                                                    snapshot.notch, snapshot.mode}, timeline);
+            auto lines = acoustic.evaluate(state, profile.motor, profile.inverter);
+            auto frames = to_frames(render_block(lines, timeline));
+            if (seen_generation != UINT64_MAX && current_generation != seen_generation) {
+                auto old_frames = to_frames(render_block(active_lines, timeline));
+                ptm::crossfade_stereo_frames(old_frames.data(), frames.data(), blended.data(), transition_frames);
+                std::copy(blended.begin(), blended.begin() + static_cast<std::ptrdiff_t>(transition_frames), frames.begin());
+            }
+            if (ring.write(frames.data(), frames.size()) != frames.size()) continue;
+            active_lines = std::move(lines);
+            seen_generation = current_generation;
+            timeline += static_cast<double>(block_frames) / sample_rate;
+            ++rendered_blocks;
+        }
+        input_thread.join();
+        ring.mark_finished();
+        const auto drain_deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+        while (ring.available_frames() != 0U && std::chrono::steady_clock::now() < drain_deadline)
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        const bool drained = ring.available_frames() == 0U;
+        device.stop();
+        std::cout << "rendered_blocks=" << rendered_blocks << " callbacks=" << device.callback_count()
+                  << " callback_max_ns=" << device.max_callback_time_ns()
+                  << " underrun_frames=" << ring.underrun_frames()
+                  << " overrun_frames=" << ring.overrun_frames()
+                  << " drained=" << (drained ? "true" : "false") << '\n';
+        return drained && ring.underrun_frames() == 0U && ring.overrun_frames() == 0U ? 0 : 3;
+    } catch (const std::exception& error) {
+        std::cerr << "live playback error: " << error.what() << '\n';
+        return 1;
+    }
+}
