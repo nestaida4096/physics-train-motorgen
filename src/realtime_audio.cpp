@@ -10,6 +10,18 @@ namespace ptm {
 static_assert(sizeof(StereoFrame) == sizeof(float) * 2U, "StereoFrame must be two packed float samples");
 static_assert(std::atomic<std::uint64_t>::is_always_lock_free, "Realtime ring requires lock-free 64-bit atomics");
 
+void crossfade_stereo_frames(const StereoFrame* previous, const StereoFrame* next,
+                             StereoFrame* output, std::size_t count) noexcept {
+    if (previous == nullptr || next == nullptr || output == nullptr || count == 0U) return;
+    for (std::size_t i = 0; i < count; ++i) {
+        const float alpha = count == 1U ? 1.0F :
+            static_cast<float>(i) / static_cast<float>(count - 1U);
+        const float inverse = 1.0F - alpha;
+        output[i].left = previous[i].left * inverse + next[i].left * alpha;
+        output[i].right = previous[i].right * inverse + next[i].right * alpha;
+    }
+}
+
 SpscAudioRingBuffer::SpscAudioRingBuffer(std::size_t capacity_frames)
     : capacity_(capacity_frames), mask_(capacity_frames - 1U),
       storage_(std::make_unique<StereoFrame[]>(capacity_frames)) {
