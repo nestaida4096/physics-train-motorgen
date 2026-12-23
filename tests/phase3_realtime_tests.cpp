@@ -16,6 +16,13 @@ int main() {
         catch (const std::invalid_argument&) { rejected = true; }
         require(rejected, "non-power-of-two ring capacity rejected");
 
+        const ptm::StereoFrame old_block[] = {{0.0F, 0.0F}, {0.0F, 0.0F}, {0.0F, 0.0F}};
+        const ptm::StereoFrame new_block[] = {{1.0F, -1.0F}, {1.0F, -1.0F}, {1.0F, -1.0F}};
+        ptm::StereoFrame blended[3]{};
+        ptm::crossfade_stereo_frames(old_block, new_block, blended, 3U);
+        require(blended[0].left == 0.0F && blended[1].left == 0.5F && blended[2].left == 1.0F,
+                "producer crossfade transitions linearly without a first-frame jump");
+
         ptm::SpscAudioRingBuffer ring(8U);
         const ptm::StereoFrame input[] = {
             {1.0F, -1.0F}, {2.0F, -2.0F}, {3.0F, -3.0F},
