@@ -5,6 +5,7 @@
 #include <string>
 
 namespace ptm {
+static_assert(sizeof(StereoFrame) == sizeof(float) * 2U, "StereoFrame must be two packed float samples");
 
 SpscAudioRingBuffer::SpscAudioRingBuffer(std::size_t capacity_frames)
     : capacity_(capacity_frames), mask_(capacity_frames - 1U),
@@ -15,46 +16,46 @@ SpscAudioRingBuffer::SpscAudioRingBuffer(std::size_t capacity_frames)
 
 std::size_t SpscAudioRingBuffer::write(const StereoFrame* frames, std::size_t count) noexcept {
     if (frames == nullptr || count == 0U) return 0U;
-    const auto write = __atomic_load_n(&write_index_, __ATOMIC_RELAXED);
-    const auto read = __atomic_load_n(&read_index_, __ATOMIC_ACQUIRE);
+    const auto write = write_index_.load(std::memory_order_relaxed);
+    const auto read = read_index_.load(std::memory_order_acquire);
     const auto used = static_cast<std::size_t>(write - read);
     const auto free = capacity_ - std::min(used, capacity_);
     const auto accepted = std::min(count, free);
     for (std::size_t i = 0; i < accepted; ++i)
         storage_[static_cast<std::size_t>((write + i) & mask_)] = frames[i];
-    __atomic_store_n(&write_index_, write + accepted, __ATOMIC_RELEASE);
+    write_index_.store(write + accepted, std::memory_order_release);
     if (accepted < count)
-        __atomic_fetch_add(&overrun_frames_, static_cast<std::uint64_t>(count - accepted), __ATOMIC_RELAXED);
+        overrun_frames_.fetch_add(static_cast<std::uint64_t>(count - accepted), std::memory_order_relaxed);
     return accepted;
 }
 
 std::size_t SpscAudioRingBuffer::consume(StereoFrame* output, std::size_t count) noexcept {
     if (output == nullptr || count == 0U) return 0U;
-    const auto read = __atomic_load_n(&read_index_, __ATOMIC_RELAXED);
-    const auto write = __atomic_load_n(&write_index_, __ATOMIC_ACQUIRE);
+    const auto read = read_index_.load(std::memory_order_relaxed);
+    const auto write = write_index_.load(std::memory_order_acquire);
     const auto available = static_cast<std::size_t>(write - read);
     const auto consumed = std::min(count, available);
     for (std::size_t i = 0; i < consumed; ++i)
         output[i] = storage_[static_cast<std::size_t>((read + i) & mask_)];
     for (std::size_t i = consumed; i < count; ++i)
         output[i] = StereoFrame{};
-    __atomic_store_n(&read_index_, read + consumed, __ATOMIC_RELEASE);
+    read_index_.store(read + consumed, std::memory_order_release);
     if (consumed < count)
-        __atomic_fetch_add(&underrun_frames_, static_cast<std::uint64_t>(count - consumed), __ATOMIC_RELAXED);
+        underrun_frames_.fetch_add(static_cast<std::uint64_t>(count - consumed), std::memory_order_relaxed);
     return consumed;
 }
 
 std::size_t SpscAudioRingBuffer::available_frames() const noexcept {
-    const auto write = __atomic_load_n(&write_index_, __ATOMIC_ACQUIRE);
-    const auto read = __atomic_load_n(&read_index_, __ATOMIC_ACQUIRE);
+    const auto write = write_index_.load(std::memory_order_acquire);
+    const auto read = read_index_.load(std::memory_order_acquire);
     return std::min(static_cast<std::size_t>(write - read), capacity_);
 }
 std::size_t SpscAudioRingBuffer::capacity_frames() const noexcept { return capacity_; }
 std::uint64_t SpscAudioRingBuffer::underrun_frames() const noexcept {
-    return __atomic_load_n(&underrun_frames_, __ATOMIC_RELAXED);
+    return underrun_frames_.load(std::memory_order_relaxed);
 }
 std::uint64_t SpscAudioRingBuffer::overrun_frames() const noexcept {
-    return __atomic_load_n(&overrun_frames_, __ATOMIC_RELAXED);
+    return overrun_frames_.load(std::memory_order_relaxed);
 }
 
 struct RealtimeAudioDevice::Impl {
