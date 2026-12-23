@@ -125,6 +125,9 @@ int main() {
         std::ifstream initial_sweep_file(sweep_path);
         const std::string first_sweep((std::istreambuf_iterator<char>(initial_sweep_file)),
                                       std::istreambuf_iterator<char>());
+        initial_sweep_file.close();
+        sweep_file.close();
+        spectrum_file.close();
         const auto repeat_rows = ptm::write_acoustic_parameter_sweep_csv(
             sweep_path, profile, {10.0, 20.0}, {0.5, 1.0});
         std::ifstream repeated_sweep_file(sweep_path);
@@ -132,6 +135,7 @@ int main() {
                                        std::istreambuf_iterator<char>());
         require(repeat_rows == sweep_rows && first_sweep == second_sweep,
                 "parameter sweep output is deterministic");
+        repeated_sweep_file.close();
         std::filesystem::remove(spectrum_path);
         std::filesystem::remove(sweep_path);
 
