@@ -26,6 +26,25 @@ constexpr std::uint32_t sample_rate = 48000U;
 constexpr std::size_t block_frames = 480U;
 constexpr std::size_t transition_frames = 128U;
 
+std::string pwm_mode_name(ptm::PwmMode mode) {
+    switch (mode) {
+    case ptm::PwmMode::Sinusoidal: return "sinusoidal";
+    case ptm::PwmMode::Asynchronous: return "asynchronous";
+    case ptm::PwmMode::Synchronous: return "synchronous";
+    case ptm::PwmMode::Overmodulation: return "overmodulation";
+    case ptm::PwmMode::OnePulse: return "onepulse";
+    }
+    return "asynchronous";
+}
+ptm::PwmMode parse_pwm_mode(const std::string& value) {
+    if (value == "sinusoidal") return ptm::PwmMode::Sinusoidal;
+    if (value == "asynchronous") return ptm::PwmMode::Asynchronous;
+    if (value == "synchronous") return ptm::PwmMode::Synchronous;
+    if (value == "overmodulation") return ptm::PwmMode::Overmodulation;
+    if (value == "onepulse") return ptm::PwmMode::OnePulse;
+    throw std::invalid_argument("pwm_mode must be sinusoidal, asynchronous, synchronous, overmodulation or onepulse");
+}
+
 std::string mode_name(ptm::OperatingMode mode) {
     switch (mode) {
     case ptm::OperatingMode::Motoring: return "motoring";
@@ -50,10 +69,22 @@ void inherit_continuous_phases(std::vector<ptm::CabinSpectralLine>& next,
     }
 }
 
-void advance_continuous_phases(std::vector<ptm::CabinSpectralLine>& lines) {
+void advance_continuous_phases(std::vector<ptm::CabinSpectralLine>& lines,
+                               const std::vector<ptm::CabinSpectralLine>* previous = nullptr) {
     constexpr double block_seconds = static_cast<double>(block_frames) / sample_rate;
     for (auto& line : lines) {
-        const double advance = 2.0 * std::numbers::pi * line.frequency_hz * block_seconds;
+        double start_frequency = line.frequency_hz;
+        if (previous) {
+            for (const auto& old : *previous) {
+                if (old.source_kind == line.source_kind && old.source_label == line.source_label) {
+                    start_frequency = old.frequency_hz;
+                    break;
+                }
+            }
+        }
+        // Trapezoidal integration reduces phase error while electrical frequency changes.
+        const double advance = 2.0 * std::numbers::pi *
+            0.5 * (start_frequency + line.frequency_hz) * block_seconds;
         line.left_phase_rad = std::remainder(line.left_phase_rad + advance, 2.0 * std::numbers::pi);
         line.right_phase_rad = std::remainder(line.right_phase_rad + advance, 2.0 * std::numbers::pi);
     }
@@ -105,6 +136,14 @@ label{font-weight:600}input[type=range]{width:100%;accent-color:#65b7ff}input[ty
 <div class="control"><div><label for="accel">加速度 (m/s²)</label><input id="accel" type="range" min="-3" max="3" step="0.05" value="0"></div><input id="accelN" type="number" min="-3" max="3" step="0.05" value="0"></div>
 <div class="control"><div><label for="notch">ノッチ (%)</label><input id="notch" type="range" min="0" max="100" step="1" value="70"></div><input id="notchN" type="number" min="0" max="100" step="1" value="70"></div>
 <div class="control"><label for="mode">運転モード</label><select id="mode"><option value="motoring">力行</option><option value="coast">惰行</option><option value="brake">電気ブレーキ</option></select></div>
+<section class="panel"><h2>PWM / インバーター</h2>
+<div class="control"><label for="pwmMode">変調方式</label><select id="pwmMode">
+<option value="asynchronous">非同期PWM</option><option value="synchronous">同期PWM</option>
+<option value="overmodulation">過変調</option><option value="onepulse">1パルス</option><option value="sinusoidal">正弦波平均モデル</option></select></div>
+<div class="control"><div><label for="carrier">キャリア周波数 (Hz)</label><input id="carrier" type="range" min="300" max="12000" step="50" value="900"></div><input id="carrierN" type="number" min="300" max="12000" step="50" value="900"></div>
+<div class="control"><div><label for="pulseRatio">同期パルス比 (奇数)</label><input id="pulseRatio" type="range" min="3" max="31" step="2" value="15"></div><input id="pulseRatioN" type="number" min="3" max="31" step="2" value="15"></div>
+<p class="muted">同期PWMではキャリア周波数 = 電気周波数 × パルス比として扱います。</p>
+</section>
 <div class="actions"><button id="apply">設定を反映</button><button class="stop" id="stop">再生停止</button></div><p id="message" class="muted">接続中...</p>
 </section>
 <section class="panel"><h2>再生・診断状態</h2><div class="status">
@@ -117,13 +156,14 @@ label{font-weight:600}input[type=range]{width:100%;accent-color:#65b7ff}input[ty
 </div></section>
 <script>
 const el=id=>document.getElementById(id);
-for(const key of ['speed','accel','notch']){
+for(const key of ['speed','accel','notch','carrier','pulseRatio']){
  const r=el(key),n=el(key+'N');
  r.addEventListener('input',()=>n.value=r.value);
  n.addEventListener('input',()=>r.value=n.value);
 }
 async function apply(){
- const body={speed_kmh:Number(el('speedN').value),accel:Number(el('accelN').value),notch:Number(el('notchN').value)/100,mode:el('mode').value};
+ const body={speed_kmh:Number(el('speedN').value),accel:Number(el('accelN').value),notch:Number(el('notchN').value)/100,mode:el('mode').value,
+ pwm_mode:el('pwmMode').value,carrier_frequency_hz:Number(el('carrierN').value),pulse_ratio:Number(el('pulseRatioN').value)};
  try{const r=await fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();el('message').textContent=r.ok?'設定を反映しました':(d.error||'設定エラー');}
  catch(e){el('message').textContent='接続エラー: '+e;}
 }
@@ -136,7 +176,17 @@ async function refresh(){
  el('callbackNs').textContent=(s.callback_max_ns/1000).toFixed(2)+' µs';el('blocks').textContent=s.rendered_blocks;
  }catch(e){el('playing').textContent='切断';}
 }
-refresh();setInterval(refresh,500);
+async function loadInitial(){
+ try{const r=await fetch('/api/state',{cache:'no-store'});const s=await r.json();
+ el('speed').value=el('speedN').value=Math.round(s.speed_mps*3.6);
+ el('accel').value=el('accelN').value=s.acceleration_mps2;
+ el('notch').value=el('notchN').value=Math.round(s.notch*100);
+ el('mode').value=s.mode;el('pwmMode').value=s.pwm_mode;
+ el('carrier').value=el('carrierN').value=s.carrier_frequency_hz;
+ el('pulseRatio').value=el('pulseRatioN').value=s.pulse_ratio;
+ }catch(e){el('message').textContent='初期状態取得エラー: '+e;}
+}
+loadInitial();refresh();setInterval(refresh,500);
 </script></body></html>)HTML";
 }
 
@@ -177,7 +227,12 @@ int main(int argc, char** argv) {
             { std::lock_guard<std::mutex> lock(control_mutex); snapshot = control; }
             const auto operating = electrical.evaluate({snapshot.vehicle_speed_mps, snapshot.acceleration_mps2,
                                                          snapshot.notch, snapshot.mode}, timeline);
-            active_lines = acoustic.evaluate(operating, profile.motor, profile.inverter);
+            auto runtime_inverter = profile.inverter;
+            runtime_inverter.pwm_mode = snapshot.pwm_mode;
+            runtime_inverter.carrier_frequency_hz = snapshot.pwm_mode == ptm::PwmMode::Synchronous
+                ? std::max(1.0, operating.electrical_frequency_hz) * snapshot.pulse_ratio
+                : snapshot.carrier_frequency_hz;
+            active_lines = acoustic.evaluate(operating, profile.motor, runtime_inverter);
             auto frames = to_frames(render_block(active_lines));
             const auto written = ring.write(frames.data(), frames.size());
             queued += written;
@@ -197,7 +252,12 @@ int main(int argc, char** argv) {
                   current_generation = generation.load(std::memory_order_acquire); }
                 const auto operating = electrical.evaluate({snapshot.vehicle_speed_mps, snapshot.acceleration_mps2,
                                                              snapshot.notch, snapshot.mode}, timeline);
-                auto lines = acoustic.evaluate(operating, profile.motor, profile.inverter);
+                auto runtime_inverter = profile.inverter;
+                runtime_inverter.pwm_mode = snapshot.pwm_mode;
+                runtime_inverter.carrier_frequency_hz = snapshot.pwm_mode == ptm::PwmMode::Synchronous
+                    ? std::max(1.0, operating.electrical_frequency_hz) * snapshot.pulse_ratio
+                    : snapshot.carrier_frequency_hz;
+                auto lines = acoustic.evaluate(operating, profile.motor, runtime_inverter);
                 inherit_continuous_phases(lines, active_lines);
                 auto frames = to_frames(render_block(lines));
                 if (current_generation != seen_generation) {
@@ -206,7 +266,7 @@ int main(int argc, char** argv) {
                     std::copy(blended.begin(), blended.begin() + static_cast<std::ptrdiff_t>(transition_frames), frames.begin());
                 }
                 if (ring.write(frames.data(), frames.size()) != frames.size()) continue;
-                advance_continuous_phases(lines);
+                advance_continuous_phases(lines, &active_lines);
                 active_lines = std::move(lines);
                 seen_generation = current_generation;
                 timeline += static_cast<double>(block_frames) / sample_rate;
@@ -226,6 +286,9 @@ int main(int argc, char** argv) {
                              {"speed_mps", snapshot.vehicle_speed_mps},
                              {"acceleration_mps2", snapshot.acceleration_mps2},
                              {"notch", snapshot.notch}, {"mode", mode_name(snapshot.mode)},
+                             {"pwm_mode", pwm_mode_name(snapshot.pwm_mode)},
+                             {"carrier_frequency_hz", snapshot.carrier_frequency_hz},
+                             {"pulse_ratio", snapshot.pulse_ratio},
                              {"underrun_frames", ring.underrun_frames()},
                              {"overrun_frames", ring.overrun_frames()},
                              {"callbacks", device.callback_count()},
@@ -249,6 +312,9 @@ int main(int argc, char** argv) {
                     else if (mode == "brake") next.mode = ptm::OperatingMode::ElectricBraking;
                     else throw std::invalid_argument("mode must be motoring, coast or brake");
                 }
+                if (body.contains("pwm_mode")) next.pwm_mode = parse_pwm_mode(body.at("pwm_mode").get<std::string>());
+                if (body.contains("carrier_frequency_hz")) next.carrier_frequency_hz = body.at("carrier_frequency_hz").get<double>();
+                if (body.contains("pulse_ratio")) next.pulse_ratio = body.at("pulse_ratio").get<int>();
                 ptm::validate_live_control(next);
                 control = next;
                 generation.fetch_add(1U, std::memory_order_release);
