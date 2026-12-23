@@ -87,8 +87,11 @@ PcmAudio render_stereo_pcm(const std::vector<CabinSpectralLine>& lines,
     double peak = 0.0;
     for (std::uint64_t i = 0; i < count; ++i) {
         const double fade = envelope(i, count, config);
-        peak = std::max({peak, std::abs(pressure_at(lines, i, config.sample_rate_hz, true) * fade),
-                               std::abs(pressure_at(lines, i, config.sample_rate_hz, false) * fade)});
+        const double left = pressure_at(lines, i, config.sample_rate_hz, true) * fade;
+        const double right = pressure_at(lines, i, config.sample_rate_hz, false) * fade;
+        if (!std::isfinite(left) || !std::isfinite(right))
+            throw std::invalid_argument("spectrum sum is non-finite at the selected sample rate");
+        peak = std::max({peak, std::abs(left), std::abs(right)});
     }
     audio.peak_before_gain = peak;
     double applied_gain = config.gain;
@@ -104,12 +107,14 @@ PcmAudio render_stereo_pcm(const std::vector<CabinSpectralLine>& lines,
         const double left = pressure_at(lines, i, config.sample_rate_hz, true) * fade * applied_gain;
         const double right = pressure_at(lines, i, config.sample_rate_hz, false) * fade * applied_gain;
         output_peak = std::max({output_peak, std::abs(left), std::abs(right)});
-        for (const double sample : {left, right}) {
+        const double channel_samples[] = {left, right};
+        for (std::size_t channel = 0; channel < 2U; ++channel) {
+            const double sample = channel_samples[channel];
             const double bounded = std::clamp(sample, -1.0, 1.0);
             if (bounded != sample) ++audio.clipped_samples;
             const auto quantized = static_cast<std::int32_t>(std::llround(bounded * scale));
-            audio.interleaved_samples[static_cast<std::size_t>(i * 2U +
-                (sample == left ? 0U : 1U))] = std::clamp(quantized, negative_min, positive_max);
+            audio.interleaved_samples[static_cast<std::size_t>(i * 2U + channel)] =
+                std::clamp(quantized, negative_min, positive_max);
         }
     }
     audio.peak_after_gain = output_peak;
