@@ -1,25 +1,28 @@
 # Physics Train Motorgen
 
-Physics-based railway VVVF traction motor sound generation. The project aims to model the chain from inverter and motor electrical behavior through structural vibration and cabin acoustics, then provide WAV, real-time, and BVE5-oriented outputs.
+Physics-based railway VVVF traction motor sound generation. The target is the sound heard inside a passenger cabin, modeled through the chain from inverter and motor electrical behavior to structural vibration and cabin acoustics.
 
-## Phase 1 electrical foundation (current implementation)
+## Phase 1 foundation
 
-- C++20 / CMake project with Ubuntu and Windows CI.
-- JSON vehicle-profile loading, a JSON Schema, and runtime parameter validation.
-- Operating-point input for vehicle speed, acceleration, motoring/coast/electric braking, and notch.
-- Induction-machine per-phase steady-state equivalent-circuit estimate using stator/rotor leakage, magnetizing branch, Thevenin reduction, and slip-dependent rotor resistance.
-- PMSM steady-state dq estimate with voltage/current limiting; this is currently an Id=0-oriented approximation, not a complete drive controller.
-- Two-level switching states and a simplified three-level phase-state representation.
-- Separate simplified output paths for sinusoidal average voltage, asynchronous carrier comparison, synchronous carrier comparison, overmodulation clamp, and one-pulse operation.
-- Automated tests for operating-mode signs, coast, slip sensitivity, motor outputs, PWM state bounds, and numerical finiteness over representative operating points.
+- C++20 / CMake with Ubuntu and Windows CI.
+- JSON vehicle profiles, schema, and finite/range validation.
+- Operating point inputs: speed, acceleration, notch, motoring/coast/electric braking.
+- Induction-machine quasi-steady equivalent-circuit estimate.
+- PMSM steady-state dq estimate with simplified voltage/current limiting.
+- Simplified 2-level and 3-level inverter phase switching representations.
+- Sinusoidal averaged output, asynchronous carrier PWM, synchronous carrier PWM, overmodulation clamp, and one-pulse mode.
+- Fixed-step time-series simulation API with a bounded sample count.
+- Regression checks for kinematic reference frequency, synchronous speed, acceleration response, operating-mode signs, PWM switching activity, and invalid inputs.
 
-## Model limitations and validation status
+## Validation scope and limitations
 
-The current models are engineering approximations, not calibrated time-domain machine solvers. The induction model does not integrate transient rotor flux or controller dynamics and omits saturation, temperature dependence, iron/mechanical losses, and loss maps. The PMSM model does not yet implement a full current-control loop, MTPA, field weakening, or dynamic inverter-voltage feedback. The acceleration input is accepted but is not yet used by the electrical equations.
+The independent kinematic reference checks validate the conversion from vehicle speed through wheel and gear ratio to rotor speed, and from rotor speed/slip to stator electrical frequency. These are exact kinematic relations within the configured gearing assumptions. The tests do not independently validate the equivalent-circuit torque/current solution against a trusted motor solver or measured motor data; no quantified torque/current accuracy claim is made.
 
-PWM modes are simplified and must not be interpreted as a validated semiconductor-level inverter simulation. The three-level representation does not model NPC neutral-point balancing, dead time, semiconductor drops, or device commutation. Carrier/pulse behavior and harmonic spectra still require independent waveform/reference validation. The current tests establish basic invariants and regression behavior; they do not establish a quantified error bound against measured motor data or a validated reference solver.
+PWM tests currently check switching-state bounds and relative transition behavior at a fixed sample rate. They are not a full harmonic-spectrum conformance test and do not validate dead time, semiconductor commutation, neutral-point balancing, device voltage drops, or thermal effects. The 3-level implementation is a simplified phase-state abstraction, not a complete NPC inverter.
 
-Generic profile values are assumptions for software bring-up, not measured vehicle data. Quantitative claims about a real vehicle require measured motor/inverter parameters and comparison against trusted reference calculations or measurements.
+The induction model is quasi-steady and does not integrate transient rotor flux, saturation, temperature dependence, losses, or controller dynamics. The PMSM model is a simplified steady-state dq estimate without MTPA, field weakening, or a dynamic current controller. The acceleration input is used as a constant-acceleration speed projection over the requested time; it is not a vehicle dynamics or traction-control model. Coast currently sets commanded electromagnetic torque/current to zero rather than simulating freewheel losses.
+
+Generic profile values are assumptions for software bring-up, not measured vehicle data. Real-vehicle accuracy requires validated parameters and comparison with measurements or an independently validated reference solver.
 
 ## Build
 
