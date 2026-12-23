@@ -75,6 +75,19 @@ int main() {
         wav16_file.close();
         std::filesystem::remove(wav16_path);
 
+        auto unprotected = config;
+        unprotected.prevent_clipping = false;
+        unprotected.gain = 20.0;
+        const auto over = ptm::render_stereo_pcm({line}, unprotected);
+        require(over.clipped_samples > 0, "unprotected over-range samples are counted");
+
+        auto malformed = first;
+        malformed.interleaved_samples[0] = 9000000;
+        bool range_rejected = false;
+        try { ptm::write_pcm_wav(std::filesystem::temp_directory_path() / "ptm-invalid.wav", malformed); }
+        catch (const std::invalid_argument&) { range_rejected = true; }
+        require(range_rejected, "out-of-range PCM samples rejected before WAV write");
+
         auto faded = config;
         faded.fade_in_seconds = 0.01;
         faded.fade_out_seconds = 0.01;
