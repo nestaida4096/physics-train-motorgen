@@ -126,6 +126,12 @@ void write_pcm_wav(const std::filesystem::path& path, const PcmAudio& audio) {
         audio.sample_rate_hz < 8000U || audio.sample_rate_hz > 384000U ||
         audio.interleaved_samples.empty() || audio.interleaved_samples.size() % 2U != 0U)
         throw std::invalid_argument("invalid PCM audio metadata or sample buffer");
+    const std::int32_t min_sample = audio.bits_per_sample == 24U ? -8388608 : -32768;
+    const std::int32_t max_sample = audio.bits_per_sample == 24U ? 8388607 : 32767;
+    for (const auto sample : audio.interleaved_samples) {
+        if (sample < min_sample || sample > max_sample)
+            throw std::invalid_argument("PCM sample is outside the selected bit-depth range");
+    }
     const std::uint32_t bytes_per_sample = audio.bits_per_sample / 8U;
     const std::uint64_t data_size_64 = static_cast<std::uint64_t>(audio.interleaved_samples.size()) * bytes_per_sample;
     if (data_size_64 > std::numeric_limits<std::uint32_t>::max() - 36U)
