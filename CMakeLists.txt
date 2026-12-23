@@ -1,10 +1,23 @@
 cmake_minimum_required(VERSION 3.20)
-project(physics_train_motorgen VERSION 0.1.0 LANGUAGES CXX)
+project(physics_train_motorgen VERSION 0.1.0 LANGUAGES C CXX)
 
 option(PTM_BUILD_TESTS "Build tests" ON)
 include(FetchContent)
 FetchContent_Declare(json URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz)
 FetchContent_MakeAvailable(json)
+
+set(MINIAUDIO_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(MINIAUDIO_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(MINIAUDIO_NO_DECODING ON CACHE BOOL "" FORCE)
+set(MINIAUDIO_NO_ENCODING ON CACHE BOOL "" FORCE)
+set(MINIAUDIO_NO_ENGINE ON CACHE BOOL "" FORCE)
+set(MINIAUDIO_NO_NODE_GRAPH ON CACHE BOOL "" FORCE)
+set(MINIAUDIO_NO_EXTRA_NODES ON CACHE BOOL "" FORCE)
+FetchContent_Declare(miniaudio
+    URL https://github.com/mackron/miniaudio/archive/refs/tags/0.11.22.tar.gz
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+)
+FetchContent_MakeAvailable(miniaudio)
 
 add_library(ptm_core
     src/profile.cpp
@@ -31,6 +44,14 @@ target_link_libraries(ptm_acoustic_report PRIVATE ptm_core)
 add_executable(ptm_render_wav src/render_wav.cpp)
 target_link_libraries(ptm_render_wav PRIVATE ptm_core)
 
+add_library(ptm_realtime_audio src/realtime_audio.cpp)
+target_include_directories(ptm_realtime_audio PUBLIC include)
+target_compile_features(ptm_realtime_audio PUBLIC cxx_std_20)
+target_link_libraries(ptm_realtime_audio PUBLIC ptm_core miniaudio miniaudio_common_options)
+
+add_executable(ptm_realtime_play src/realtime_play.cpp)
+target_link_libraries(ptm_realtime_play PRIVATE ptm_realtime_audio)
+
 if(PTM_BUILD_TESTS)
   enable_testing()
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
@@ -47,5 +68,8 @@ if(PTM_BUILD_TESTS)
   add_executable(ptm_phase3_pcm_tests tests/phase3_pcm_tests.cpp)
   target_link_libraries(ptm_phase3_pcm_tests PRIVATE ptm_core)
   add_test(NAME ptm_phase3_pcm_tests COMMAND ptm_phase3_pcm_tests)
+  add_executable(ptm_phase3_realtime_tests tests/phase3_realtime_tests.cpp)
+  target_link_libraries(ptm_phase3_realtime_tests PRIVATE ptm_realtime_audio)
+  add_test(NAME ptm_phase3_realtime_tests COMMAND ptm_phase3_realtime_tests)
   add_test(NAME ptm_profile_schema_parity COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/test_profile_schema.py ${CMAKE_SOURCE_DIR} $<TARGET_FILE:ptm_simulate>)
 endif()
