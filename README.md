@@ -131,3 +131,16 @@ Run on Linux:
 Open `http://127.0.0.1:8765/` in a browser. An optional second argument selects a port from 1024 to 65535. The HTTP server binds only to loopback; it is not exposed to the LAN. The page polls playback diagnostics and sends control updates to the local process. The audio callback remains independent of HTTP and GUI processing.
 
 Speed is displayed in km/h and converted to m/s internally. Acceleration is in m/s², and notch is normalized to 0–100%. The generic profile remains an assumed software test profile, not measured vehicle data. GUI startup, browser/device behavior and long-duration playback still require physical-machine validation. See [PHASE3_LIVE_CONTROL_REFERENCE.md](docs/PHASE3_LIVE_CONTROL_REFERENCE.md).
+
+
+## Phase 3 revised control foundations
+
+The live-control core now includes a master-controller vocabulary (`EB`, `B8`–`B1`, `N`, `P1`–`P5`) and a profile-authorable PWM schedule foundation. The generic schedule sample is explicitly an assumed development profile, not data measured from a real train.
+
+Validate the sample schedule after building:
+
+```powershell
+.\build\Release\ptm_pwm_schedule_tool.exe --validate profiles/generic-pwm-schedule.json
+```
+
+The current schedule controller selects asynchronous PWM at low electrical frequency, synchronous PWM in the middle range, and one-pulse operation at high frequency, with configurable hysteresis. Current starter thresholds (12 Hz and 75 Hz) are placeholders and must not be treated as universal vehicle values. The live CLI accepts master positions through `master=EB`, `master=B8` ... `master=B1`, `master=N`, and `master=P1` ... `master=P5`. This is a control-input foundation; a full vehicle dynamics model and the native WinUI 3 application remain in progress.
