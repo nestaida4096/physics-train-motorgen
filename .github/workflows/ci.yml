@@ -32,7 +32,7 @@ jobs:
         run: ./build/ptm_simulate profiles/generic-induction.json
         if: runner.os == 'Linux'
       - name: Acoustic report smoke test (Linux)
-        run: ./build/ptm_acoustic_report profiles/generic-induction.json acoustic-spectrum.csv acoustic-sweep.csv
+        run: ./build/ptm_acoustic_report profiles/generic-induction.json acoustic-spectrum.csv acoustic-sweep.csv acoustic-spectrum.svg
         if: runner.os == 'Linux'
       - name: Smoke test (Windows)
         run: |
@@ -49,6 +49,7 @@ jobs:
             build/ptm_acoustic_report
             acoustic-spectrum.csv
             acoustic-sweep.csv
+            acoustic-spectrum.svg
             profiles/generic-induction.json
             profiles/profile.schema.json
             README.md
