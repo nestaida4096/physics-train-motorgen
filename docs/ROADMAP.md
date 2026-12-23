@@ -268,3 +268,53 @@ Artifacts:
 - [Linux x86_64](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51276169787/artifacts/17638373463)
 
 **Phase 3 is not yet declared complete.** Physical playback, device selection, audible quality and measured latency still require manual testing on real Windows/Linux audio devices. The current CLI plays a finite pre-rendered operating point; an interactive live driving/control surface and long-duration physical-device stress validation remain future work.
+
+## Phase 3 scope revision — train control, automatic PWM, native UI and audio continuity (2026-12-23)
+
+The Phase 3 live-control scope is expanded. The browser-based `ptm_live_gui` is a temporary implementation and is to be replaced; it is not the target application architecture.
+
+### Stage 3 — master controller and vehicle motion
+
+- Replace direct speed/acceleration/notch-percentage input as the primary interaction with a master-controller position model: `EB`, `B8` through `B1`, `N`, and `P1` through `P5`.
+- Model traction and electric-braking commands separately from vehicle speed. Speed and acceleration are outcomes of the vehicle dynamics model, not values directly set by the master controller.
+- Define per-vehicle notch characteristics, traction/braking limits, mass, resistance and control response in profile data.
+- Define safe transitions and interlocks between emergency braking, service braking, neutral and power positions.
+- Add deterministic tests for all 15 controller positions, direction/sign conventions, zero-speed behavior, and transitions.
+
+### Stage 4 — speed-dependent PWM schedule and authoring tool
+
+- Add a profile-driven PWM schedule mapping motor electrical frequency / vehicle operating state to asynchronous PWM, synchronous PWM, reduced pulse counts and one-pulse operation where appropriate.
+- Keep transition thresholds, hysteresis, carrier frequency, pulse ratio and modulation limits as editable data; do not claim a particular real train's schedule without traceable vehicle data.
+- Implement a PWM control-data authoring tool to edit, validate, visualize and save/load schedules as versioned JSON.
+- Validate schedule coverage, monotonic ranges, invalid overlaps, hysteresis consistency and continuity at mode transitions.
+- Include preview/export of schedule diagnostics and compare generated operating points across speed ramps.
+
+### Stage 5 — replace browser GUI with native Windows UI
+
+- Remove the local HTTP server/browser GUI from the target application.
+- Build a Windows-native UI using WinUI 3 / Windows App SDK and Fluent Design conventions.
+- Expose master-controller operation, speed/acceleration instrumentation, PWM schedule editor, profile management, playback and diagnostics.
+- Keep simulation/audio core independent of the UI. Preserve a portable core and CLI for Linux/headless CI; Windows-native UI is built and validated on Windows CI.
+- Do not add a web server as a hidden dependency of the desktop UI.
+
+### Stage 6 — fundamental real-time audio continuity redesign
+
+- Treat persistent audible clicks/crackles as an unresolved quality defect; zero underrun counters alone do not prove waveform continuity.
+- Instrument discontinuity at source synthesis, block boundaries, ring-buffer producer/consumer, callback output and device format conversion.
+- Compare captured loopback PCM with offline reference PCM and report sample jumps, derivative jumps, spectral transients, underruns, overruns and callback deadline misses.
+- Replace block-reconstructed spectral oscillators with persistent sample-clocked oscillator/source state and smooth parameter trajectories where diagnostics identify block-boundary discontinuities.
+- Evaluate band-limited PWM/harmonic synthesis and oversampling / anti-alias filtering where needed.
+- Ensure source activation/deactivation, mode changes and phase/frequency updates are continuous; use crossfades only as a final transition treatment, not as the primary correctness mechanism.
+- Add deterministic regression tests for long ramps, abrupt controller changes, source birth/death, mode transitions and block-size variation.
+
+### Revised Phase 3 acceptance
+
+Phase 3 is not complete until:
+- All master-controller positions drive the vehicle model correctly.
+- PWM mode selection follows editable speed/frequency schedules and transition rules.
+- PWM data can be authored, validated, saved and reloaded.
+- The browser-server GUI has been replaced by the native Windows UI target.
+- Audio continuity diagnostics demonstrate no unexplained periodic discontinuities in captured output; physical-device playback remains a separately documented manual check.
+- Windows/Linux core CI passes, and Windows UI CI builds and runs smoke tests.
+- The known limitations and whether parameters are measured or assumed are documented.
+
