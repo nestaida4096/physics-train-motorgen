@@ -2,34 +2,201 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Physics Train Motorgen vehicle profile",
   "type": "object",
-  "required": ["name", "vehicle", "inverter", "motor"],
+  "required": [
+    "name",
+    "vehicle",
+    "inverter",
+    "motor"
+  ],
   "properties": {
-    "name": {"type": "string", "minLength": 1},
-    "vehicle": {"type": "object", "required": ["wheel_diameter_m", "gear_ratio"], "properties": {
-      "wheel_diameter_m": {"type": "number", "exclusiveMinimum": 0},
-      "gear_ratio": {"type": "number", "exclusiveMinimum": 0}
-    }},
-    "inverter": {"type": "object", "required": ["levels", "dc_link_voltage_v", "carrier_frequency_hz", "pwm_mode"], "properties": {
-      "levels": {"type": "integer", "enum": [2, 3]},
-      "dc_link_voltage_v": {"type": "number", "exclusiveMinimum": 0},
-      "carrier_frequency_hz": {"type": "number", "exclusiveMinimum": 0},
-      "pwm_mode": {"enum": ["sinusoidal", "asynchronous", "synchronous", "overmodulation", "one_pulse"]}
-    }},
-    "motor": {"type": "object", "required": ["type", "pole_pairs", "rated_power_w", "rated_voltage_v", "stator_resistance_ohm"], "properties": {
-      "type": {"enum": ["induction", "pmsm"]},
-      "pole_pairs": {"type": "integer", "minimum": 1},
-      "rated_power_w": {"type": "number", "exclusiveMinimum": 0},
-      "rated_voltage_v": {"type": "number", "exclusiveMinimum": 0},
-      "stator_resistance_ohm": {"type": "number", "exclusiveMinimum": 0},
-      "rotor_resistance_ohm": {"type": "number", "exclusiveMinimum": 0, "default": 0.06},
-      "stator_leakage_inductance_h": {"type": "number", "exclusiveMinimum": 0, "default": 0.00035},
-      "rotor_leakage_inductance_h": {"type": "number", "exclusiveMinimum": 0, "default": 0.00035},
-      "magnetizing_inductance_h": {"type": "number", "exclusiveMinimum": 0, "default": 0.012},
-      "d_axis_inductance_h": {"type": "number", "exclusiveMinimum": 0, "default": 0.004},
-      "q_axis_inductance_h": {"type": "number", "exclusiveMinimum": 0, "default": 0.004},
-      "magnet_flux_wb": {"type": "number", "exclusiveMinimum": 0, "default": 0.8},
-      "rated_slip": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1, "default": 0.035},
-      "rated_current_a": {"type": "number", "exclusiveMinimum": 0, "default": 120}
-    }}
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "vehicle": {
+      "type": "object",
+      "required": [
+        "wheel_diameter_m",
+        "gear_ratio"
+      ],
+      "properties": {
+        "wheel_diameter_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "gear_ratio": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "mass_kg": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 200000
+        },
+        "rotating_mass_factor": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1.3,
+          "default": 1.06
+        },
+        "motor_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32,
+          "default": 4
+        },
+        "drive_efficiency": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "default": 0.92
+        },
+        "max_tractive_force_n": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 180000
+        },
+        "max_service_brake_force_n": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 160000
+        },
+        "max_emergency_brake_force_n": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 260000
+        },
+        "davis_a_n": {
+          "type": "number",
+          "minimum": 0,
+          "default": 2500
+        },
+        "davis_b_n_per_mps": {
+          "type": "number",
+          "minimum": 0,
+          "default": 80
+        },
+        "davis_c_n_per_mps2": {
+          "type": "number",
+          "minimum": 0,
+          "default": 12
+        }
+      }
+    },
+    "inverter": {
+      "type": "object",
+      "required": [
+        "levels",
+        "dc_link_voltage_v",
+        "carrier_frequency_hz",
+        "pwm_mode"
+      ],
+      "properties": {
+        "levels": {
+          "type": "integer",
+          "enum": [
+            2,
+            3
+          ]
+        },
+        "dc_link_voltage_v": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "carrier_frequency_hz": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "pwm_mode": {
+          "enum": [
+            "sinusoidal",
+            "asynchronous",
+            "synchronous",
+            "overmodulation",
+            "one_pulse"
+          ]
+        }
+      }
+    },
+    "motor": {
+      "type": "object",
+      "required": [
+        "type",
+        "pole_pairs",
+        "rated_power_w",
+        "rated_voltage_v",
+        "stator_resistance_ohm"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "induction",
+            "pmsm"
+          ]
+        },
+        "pole_pairs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rated_power_w": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "rated_voltage_v": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "stator_resistance_ohm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "rotor_resistance_ohm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 0.06
+        },
+        "stator_leakage_inductance_h": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 0.00035
+        },
+        "rotor_leakage_inductance_h": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 0.00035
+        },
+        "magnetizing_inductance_h": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 0.012
+        },
+        "d_axis_inductance_h": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 0.004
+        },
+        "q_axis_inductance_h": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 0.004
+        },
+        "magnet_flux_wb": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 0.8
+        },
+        "rated_slip": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1,
+          "default": 0.035
+        },
+        "rated_current_a": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 120
+        }
+      }
+    }
   }
 }
