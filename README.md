@@ -34,3 +34,10 @@ ctest --test-dir build -C Release --output-on-failure
 ```
 
 CMake fetches nlohmann/json 3.11.3 at configure time.
+
+
+## Phase 1 reference and validation scope
+
+Phase 1 has automated regression coverage for kinematics, a deterministic 720-case parameter sweep, JSON Schema/runtime acceptance parity, and analytical fixed-point references for induction and PMSM torque/current/flux. See [PHASE1_REFERENCE.md](PHASE1_REFERENCE.md) for equations, assumptions and tolerances.
+
+The analytical reference points are independent closed-form calculations at representative fixed operating points. They are not measured vehicle data, FEM results, or a comparison against a separately maintained motor solver. The model remains a steady-state engineering approximation; transient flux integration, saturation, thermal effects, dead time/device drops, detailed inverter balancing and full motor control are not included. PWM tests check representative switching behavior and spectral component presence, not a complete harmonic compliance envelope for every topology and modulation mode.

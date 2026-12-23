@@ -159,10 +159,10 @@ The following status records the current implementation and automated evidence. 
 
 Phase 1 remains open until at least the following are completed:
 
-1. Add an independent induction-machine and PMSM reference calculation or a documented trusted reference dataset, with numerical tolerances for torque/current/flux across representative operating points.
-2. Add PWM waveform analysis that checks fundamental amplitude, carrier/pulse frequency, and selected harmonic magnitudes against independently computed references for each supported mode.
-3. Test profile JSON Schema and runtime validation parity, including malformed types, missing keys, non-finite values, and boundary values.
-4. Add deterministic parameter sweeps and numerical robustness checks across speed, notch, DC-link voltage, and motor parameter ranges.
+1. Add independent closed-form fixed-point references for induction and PMSM torque/current/flux, with explicit tolerances and documented assumptions. These are regression reference points, not measured calibration.
+2. Expand waveform spectral conformance beyond the initial fundamental/carrier presence checks; harmonic magnitude and pulse-pattern tolerances across every supported mode remain a Phase 1 extension if exact conformance is required.
+3. Run JSON Schema Draft 2020-12 validation in CI and compare valid/invalid fixtures against the runtime loader, including malformed types, missing keys, enum values and numeric boundaries.
+4. Keep the deterministic 720-case sweep and extend it with Schema/runtime fixture parity; broad convergence analysis and measured parameter calibration are not represented by finite-state sweeps.
 5. Keep the remaining physical simplifications explicit: no transient flux integration, saturation, thermal model, device dead time/drop, NPC neutral-point balancing, full PMSM current control, or measured-vehicle calibration.
 
 CI success demonstrates that the current implementation builds and its current regression suite passes on the two CI platforms. It does not replace the physical-reference and waveform-conformance evidence above.

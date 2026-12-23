@@ -33,6 +33,16 @@ int main() {
     const ptm::OperatingPoint point{20.0, 0.0, 0.5, ptm::OperatingMode::Motoring};
     const auto base = induction.evaluate(point, 0.0001);
     req(base.electrical_frequency_hz > 0.0, "IM frequency");
+
+    // Independent closed-form reference points (documented in docs/PHASE1_REFERENCE.md).
+    // The reference values were evaluated separately from ElectricalModel for the default profile.
+    req(std::abs(base.estimated_torque_nm - 193.3225237602146) < 1e-6,
+        "induction torque closed-form reference");
+    req(std::abs(base.estimated_current_rms_a - 83.69587620811632) < 1e-6,
+        "induction current closed-form reference");
+    req(std::abs(base.stator_flux_wb - 0.6601171875) < 1e-9,
+        "induction flux reference");
+
     req(base.estimated_current_rms_a > 0.0, "IM current");
     req(base.estimated_torque_nm > 0.0, "IM torque");
     req(base.estimated_slip > 0.0 && base.estimated_slip < 1.0, "IM slip");
@@ -70,6 +80,9 @@ int main() {
     const auto pmsm_state = pmsm.evaluate(point,0.0001);
     req(pmsm_state.estimated_torque_nm > 0.0 && pmsm_state.estimated_current_rms_a > 0.0, "PMSM torque/current");
     req(pmsm_state.estimated_slip == 0.0, "PMSM slip");
+    req(std::abs(pmsm_state.estimated_torque_nm - 288.0) < 1e-9, "PMSM torque closed-form reference");
+    req(std::abs(pmsm_state.estimated_current_rms_a - 120.0) < 1e-9, "PMSM current closed-form reference");
+    req(std::abs(pmsm_state.stator_flux_wb - 0.9329523031752481) < 1e-9, "PMSM flux reference");
     req(std::isfinite(pmsm_state.stator_flux_wb), "PMSM flux");
     req(pmsm.evaluate({20,0,0.5,ptm::OperatingMode::ElectricBraking},0.0001).estimated_torque_nm < 0.0,
         "PMSM braking sign");
