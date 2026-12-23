@@ -3,6 +3,7 @@
 #include <cmath>
 #include <complex>
 #include <numbers>
+#include <limits>
 #include <stdexcept>
 #include <utility>
 
@@ -62,7 +63,7 @@ double distance3(double ax, double ay, double az, double bx, double by, double b
 }
 struct Reflection { double x, y, z, coefficient; };
 std::pair<double,double> room_response(const AcousticConfig& c, double frequency,
-                                      double listener_y, double direct_distance) {
+                                      double direct_distance) {
     std::complex<double> sum{1.0, 0.0};
     if (c.include_first_order_reflections) {
         const Reflection images[] = {
@@ -221,8 +222,8 @@ std::vector<CabinSpectralLine> AcousticModel::evaluate(
                                                config_.listener_x_m, left_y, config_.listener_z_m);
         const double right_distance = distance3(config_.source_x_m, config_.source_y_m, config_.source_z_m,
                                                 config_.listener_x_m, right_y, config_.listener_z_m);
-        const auto left_room = room_response(config_, source.frequency, left_y, left_distance);
-        const auto right_room = room_response(config_, source.frequency, right_y, right_distance);
+        const auto left_room = room_response(config_, source.frequency, left_distance);
+        const auto right_room = room_response(config_, source.frequency, right_distance);
         const double left_amp = cabin * config_.left_gain * left_room.first;
         const double right_amp = cabin * config_.right_gain * right_room.first;
         result.push_back({source.frequency, source.kind, source.label, source.force,
