@@ -13,15 +13,26 @@ int main() {
         command = ptm::live_master_command(state);
         require(command.action == ptm::MasterControllerAction::ServiceBrake &&
                 command.demand == 0.5, "B4 master command parsed");
+        bool rejected = false;
+        try { (void)ptm::parse_live_control("master=P5", state); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        require(rejected, "service-brake to power transition requires neutral");
         state = ptm::parse_live_control("master=EB", state);
         command = ptm::live_master_command(state);
         require(command.action == ptm::MasterControllerAction::EmergencyBrake,
                 "EB master command parsed");
+        rejected = false;
+        try { (void)ptm::parse_live_control("master=B8", state); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        require(rejected, "emergency brake latch requires neutral reset");
         state = ptm::parse_live_control("master=N", state);
         require(ptm::live_master_command(state).action == ptm::MasterControllerAction::Neutral,
                 "neutral master command parsed");
+        state = ptm::parse_live_control("master=P5", state);
+        require(ptm::live_master_command(state).action == ptm::MasterControllerAction::Power,
+                "neutral reset permits traction");
 
-        bool rejected = false;
+        rejected = false;
         try { (void)ptm::parse_live_control("master=P6", state); }
         catch (const std::invalid_argument&) { rejected = true; }
         require(rejected, "unknown master position rejected");
