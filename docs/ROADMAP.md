@@ -197,3 +197,20 @@ Stage 1 is not accepted until the new source/transfer tests and both Windows/Lin
 6. Deterministic parameter sweeps, end-to-end acceptance tests, artifacts and full Windows/Linux CI review.
 
 Stage 2 must not begin before Stage 1 is accepted. Phase 2 remains in progress until both stages satisfy the documented acceptance conditions.
+
+
+### Stage 1 acceptance record (2026-12-23)
+
+Stage 1 work packages 1–3 are implemented and accepted after Actions run [#53](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51270245891) passed on both Ubuntu and Windows. Configure, Build and Test passed on both platforms; Linux smoke test and both platform artifact uploads passed.
+
+### Stage 2 implementation progress (2026-12-23)
+
+Implemented on `feature/phase-2-electromagnetic-acoustics`:
+- Rectangular cabin geometry, source/listener positions and left/right ear offsets.
+- Direct plus six first-order image-source reflections, complex pressure summation, path-length phase and per-ear reflection gains.
+- Per-spectral-line SPL and stage/source diagnostics in CSV.
+- Deterministic speed/notch parameter sweep and `ptm_acoustic_report` CLI.
+- Regression coverage for direct-only/reflected paths, listener bounds, SPL diagnostics and sweep output.
+- CI smoke execution of both simulators/report tools on Windows and Linux, with generated reports and executables included in artifacts.
+
+The Stage 2 implementation is awaiting Windows/Linux CI. The room model remains first-order, and SPL is per spectral line rather than broadband aggregate. Generic parameters are not measured vehicle data. Phase 2 is not complete until CI and artifact review pass.
