@@ -21,7 +21,7 @@ inline void validate_live_control(const LiveControlState& s) {
         !std::isfinite(s.notch) || s.notch < 0.0 || s.notch > 1.0 ||
         !std::isfinite(s.carrier_frequency_hz) || s.carrier_frequency_hz < 300.0 || s.carrier_frequency_hz > 12000.0 ||
         s.pulse_ratio < 3 || s.pulse_ratio > 31 || (s.pulse_ratio % 2) == 0)
-        throw std::invalid_argument("live control requires speed [0,150] m/s, acceleration [-3,3] m/s^2, notch [0,1]");
+        throw std::invalid_argument("live control requires speed [0,150] m/s, acceleration [-3,3] m/s^2, notch [0,1], carrier [300,12000] Hz and odd pulse ratio [3,31]");
 }
 inline LiveControlState parse_live_control(const std::string& command, LiveControlState current) {
     std::istringstream input(command);
@@ -42,7 +42,17 @@ inline LiveControlState parse_live_control(const std::string& command, LiveContr
             else if (value == "brake") current.mode = OperatingMode::ElectricBraking;
             else throw std::invalid_argument("mode must be motoring, coast or brake");
             continue;
-        } else throw std::invalid_argument("unknown live control key: " + key);
+        } else if (key == "pwm_mode") {
+            if (value == "sinusoidal") current.pwm_mode = PwmMode::Sinusoidal;
+            else if (value == "asynchronous") current.pwm_mode = PwmMode::Asynchronous;
+            else if (value == "synchronous") current.pwm_mode = PwmMode::Synchronous;
+            else if (value == "overmodulation") current.pwm_mode = PwmMode::Overmodulation;
+            else if (value == "onepulse") current.pwm_mode = PwmMode::OnePulse;
+            else throw std::invalid_argument("invalid PWM mode");
+            continue;
+        } else if (key == "carrier") current.carrier_frequency_hz = std::stod(value, &used);
+        else if (key == "pulse_ratio") current.pulse_ratio = std::stoi(value, &used);
+        else throw std::invalid_argument("unknown live control key: " + key);
         if (used != value.size()) throw std::invalid_argument("invalid numeric live control value");
     }
     validate_live_control(current);
