@@ -58,7 +58,7 @@ ElectricalState ElectricalModel::evaluate(const OperatingPoint& in,double t) con
  for(size_t i=0;i<3;i++){
   const double phase=angle+(i==0?0.0:(i==1?-2.0:2.0)*std::numbers::pi/3.0);
   double ref=demand*std::sin(phase);
-  if(profile_.inverter.pwm_mode==PwmMode::Overmodulation) ref=std::clamp(1.154700538*ref,-1.0,1.0);
+  if(profile_.inverter.pwm_mode==PwmMode::Overmodulation) ref=std::clamp(demand*1.20*std::sin(phase),-1.0,1.0);
   if(profile_.inverter.pwm_mode==PwmMode::OnePulse) ref=demand*(std::sin(phase)>=0?1.0:-1.0);
   if(profile_.inverter.pwm_mode==PwmMode::Synchronous){const double ratio=std::max(1.0,std::round(profile_.inverter.carrier_frequency_hz/std::max(fe,1.0)));refs[i]=ref; (void)ratio;}
   else refs[i]=ref;
