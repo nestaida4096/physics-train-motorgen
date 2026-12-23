@@ -92,3 +92,18 @@ Example:
 ```
 
 The CLI reports frame count, peak, applied gain and clipped sample count. The output is a playable spectral-line approximation, not a measured recording or a continuous transient motor simulation. See [PHASE3_STAGE1_REFERENCE.md](docs/PHASE3_STAGE1_REFERENCE.md). Real-time audio-device playback and lock-free streaming are Stage 2.
+
+
+## Phase 3 Stage 2: real-time playback
+
+The real-time path uses a fixed-capacity SPSC ring buffer and miniaudio 0.11.22. The producer runs outside the audio callback; the callback only copies stereo float frames and zero-fills underruns. It performs no application-level allocation, blocking, logging or mutex acquisition. Underrun and overrun frame counters are exposed for diagnostics.
+
+Builds use the native miniaudio backend (WASAPI on Windows and available native backends such as ALSA on Linux). Linux builds require ALSA development headers. The CI workflow installs `libasound2-dev` on Ubuntu. CI validates compilation and ring-buffer behavior; it does not open a physical playback device.
+
+Example on a machine with an available audio device:
+
+```sh
+./build/ptm_realtime_play profiles/generic-induction.json 2.0 48000
+```
+
+The command renders PCM, streams it through the ring buffer, plays through the default output device and reports underrun/overrun counts. Device availability, latency and audible quality require manual hardware validation. See [PHASE3_STAGE2_REFERENCE.md](docs/PHASE3_STAGE2_REFERENCE.md).
