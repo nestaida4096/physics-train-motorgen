@@ -73,3 +73,8 @@ The parameters in the default `AcousticConfig` are software bring-up values,
 not measurements. The output is a spectral representation and cannot yet be
 played as audio. Phase 2 remains in progress until the remaining work in the
 roadmap and Issue #2 is completed.
+
+
+## Stage 2 additions
+
+The Stage 2 cabin room model uses direct plus six first-order image-source paths and combines their pressure contributions as complex phasors. Listener geometry is configurable and produces distinct left/right ear responses. The report utility exports spectral-line SPL and deterministic operating-point sweeps. Refer to [PHASE2_STAGE2_REFERENCE.md](PHASE2_STAGE2_REFERENCE.md) for equations and limitations.
