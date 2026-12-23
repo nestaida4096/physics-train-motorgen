@@ -28,7 +28,9 @@ Independent reference outputs:
 |---|---:|---:|
 | Torque | 193.3225237602146 N m | 1e-6 N m |
 | Stator current | 83.69587620811632 A RMS | 1e-6 A |
-| Flux proxy | 0.6601171875 Wb | 1e-9 Wb |\n\nA second induction point (40 m/s, notch 0.7) checks torque 238.75810725911145 N m, current 142.42758591146986 A RMS, and flux proxy 0.45878984375 Wb with tolerances 1e-6, 1e-6, and 1e-9 respectively.
+| Flux proxy | 0.6601171875 Wb | 1e-9 Wb |
+
+A second induction point (40 m/s, notch 0.7) checks torque 238.75810725911145 N m, current 142.42758591146986 A RMS, and flux proxy 0.45878984375 Wb with tolerances 1e-6, 1e-6, and 1e-9 respectively.
 
 ## PMSM reference
 
