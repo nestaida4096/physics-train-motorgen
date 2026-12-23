@@ -1,0 +1,19 @@
+{
+  "name": "Generic 2-level IGBT induction motor (estimated test profile)",
+  "vehicle": { "wheel_diameter_m": 0.86, "gear_ratio": 6.0 },
+  "inverter": {
+    "levels": 2,
+    "dc_link_voltage_v": 1500.0,
+    "carrier_frequency_hz": 900.0,
+    "pwm_mode": "asynchronous"
+  },
+  "motor": {
+    "type": "induction",
+    "pole_pairs": 2,
+    "rated_power_w": 180000.0,
+    "rated_voltage_v": 1100.0,
+    "stator_resistance_ohm": 0.08,
+    "inductance_h": 0.004,
+    "rated_flux_wb": 0.8
+  }
+}
