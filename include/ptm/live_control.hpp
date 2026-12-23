@@ -1,5 +1,6 @@
 #pragma once
 #include "ptm/types.hpp"
+#include "ptm/master_controller.hpp""
 #include <cmath>
 #include <sstream>
 #include <stdexcept>
@@ -11,6 +12,7 @@ struct LiveControlState {
     double acceleration_mps2{0.0};
     double notch{0.7};
     OperatingMode mode{OperatingMode::Motoring};
+    std::string master_position{"P3"};
     PwmMode pwm_mode{PwmMode::Asynchronous};
     double carrier_frequency_hz{900.0};
     int pulse_ratio{15};
@@ -36,6 +38,15 @@ inline LiveControlState parse_live_control(const std::string& command, LiveContr
         if (key == "speed") current.vehicle_speed_mps = std::stod(value, &used);
         else if (key == "accel") current.acceleration_mps2 = std::stod(value, &used);
         else if (key == "notch") current.notch = std::stod(value, &used);
+        else if (key == "master") {
+            const auto command = master_controller_command(value);
+            current.master_position = value;
+            current.notch = command.demand;
+            if (command.action == MasterControllerAction::Power) current.mode = OperatingMode::Motoring;
+            else if (command.action == MasterControllerAction::Neutral) current.mode = OperatingMode::Coast;
+            else current.mode = OperatingMode::ElectricBraking;
+            continue;
+        }
         else if (key == "mode") {
             if (value == "motoring") current.mode = OperatingMode::Motoring;
             else if (value == "coast") current.mode = OperatingMode::Coast;
