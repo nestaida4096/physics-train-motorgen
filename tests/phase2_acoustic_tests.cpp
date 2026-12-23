@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <iterator>
 #include <stdexcept>
 
 static void require(bool value, const char* message) {
@@ -117,8 +118,19 @@ int main() {
         std::getline(sweep_file, sweep_header);
         require(spectrum_header.find("left_spl_db") != std::string::npos,
                 "spectrum CSV exposes SPL diagnostics");
-        require(sweep_header.find("speed_mps") != std::string::npos,
-                "sweep CSV exposes operating inputs");
+        require(sweep_header.find("speed_mps") != std::string::npos &&
+                sweep_header.find("motor_type") != std::string::npos &&
+                sweep_header.find("pwm_mode") != std::string::npos,
+                "sweep CSV exposes operating inputs, motor families and PWM modes");
+        const std::string first_sweep((std::istreambuf_iterator<char>(sweep_file)),
+                                      std::istreambuf_iterator<char>());
+        const auto repeat_rows = ptm::write_acoustic_parameter_sweep_csv(
+            sweep_path, profile, {10.0, 20.0}, {0.5, 1.0});
+        std::ifstream repeated_sweep_file(sweep_path);
+        const std::string second_sweep((std::istreambuf_iterator<char>(repeated_sweep_file)),
+                                       std::istreambuf_iterator<char>());
+        require(repeat_rows == sweep_rows && first_sweep == second_sweep,
+                "parameter sweep output is deterministic");
         std::filesystem::remove(spectrum_path);
         std::filesystem::remove(sweep_path);
 
