@@ -225,3 +225,26 @@ The Stage 2 outputs are:
 - Windows artifact: [physics-train-motorgen-windows-x86_64](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51272603214/artifacts/17637301100)
 
 Phase 2 (Stages 1 and 2) is accepted within its documented frequency-domain scope. It does not claim measured-vehicle calibration, diffuse/high-order cabin reverberation, broadband SPL, or time-domain audio rendering. Phase 3 remains responsible for PCM/WAV and real-time playback.
+
+
+## Phase 3 progress (started 2026-12-23)
+
+Branch: `feature/phase-3-pcm-wav-realtime`
+Tracking: [Issue #4](https://github.com/nestaida4096/physics-train-motorgen/issues/4)
+Draft PR: [#5](https://github.com/nestaida4096/physics-train-motorgen/pull/5)
+
+### Stage 1 — offline PCM/WAV: accepted
+
+Implemented deterministic stereo additive synthesis from Phase 2 cabin spectral lines, RIFF/WAVE PCM writing for 16-/24-bit integer formats, 48 kHz/24-bit/stereo defaults, gain and peak protection, fade-in/out, clipping diagnostics, and the `ptm_render_wav` CLI. Regression tests cover deterministic samples, channel separation, WAV headers and sizes, both bit depths, fades, clipping and invalid input.
+
+Acceptance evidence: push run [#51274498014](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51274498014) and PR run [#51274505488](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51274505488) both passed on Ubuntu and Windows. Configure, Build, Test, platform-specific smoke checks and artifact uploads passed.
+
+Artifacts:
+- [Linux build and WAV sample](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51274498014/artifacts/17638410937)
+- [Windows build and WAV sample](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51274498014/artifacts/17638085933)
+
+### Stage 2 — real-time playback: in progress
+
+Implement a fixed-capacity SPSC ring buffer and a device callback whose path does not allocate, block, log or acquire locks. Integrate a cross-platform device backend, expose underrun/overrun counters and safe shutdown, and validate the backend-independent streaming path in CI. Hosted CI has no guaranteed physical audio device, so actual speaker playback must remain a manual validation item.
+
+Phase 3 remains in progress until Stage 2 tests, platform builds and documented device validation limits are complete.
