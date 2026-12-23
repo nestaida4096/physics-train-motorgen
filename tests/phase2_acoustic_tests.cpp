@@ -85,7 +85,44 @@ int main() {
         for (std::size_t i = 0; i < lines.size(); ++i)
             require(repeat[i].cabin_pressure_pa == lines[i].cabin_pressure_pa, "deterministic output");
 
-        std::cout << "Phase 2 stage 1 acoustic source/transfer tests passed\n";
+        auto no_reflections = ptm::AcousticConfig{};
+        no_reflections.include_first_order_reflections = false;
+        const auto direct = ptm::AcousticModel(no_reflections).evaluate(
+            electrical, profile.motor, profile.inverter);
+        const auto reflected = acoustic.evaluate(electrical, profile.motor, profile.inverter);
+        require(direct.size() == reflected.size(), "reflection path preserves spectral line count");
+        require(std::abs(direct.front().reflection_gain_left - 1.0) < 1e-12,
+                "direct-only room response has unit reflection gain");
+        require(std::isfinite(reflected.front().left_spl_db) &&
+                std::isfinite(reflected.front().right_spl_db), "finite listener SPL diagnostics");
+        require(std::abs(reflected.front().reflection_gain_left - 1.0) > 1e-8,
+                "first-order reflections alter room response");
+        auto invalid_geometry = ptm::AcousticConfig{};
+        invalid_geometry.listener_x_m = invalid_geometry.cabin_length_m + 1.0;
+        rejected = false;
+        try { (void)ptm::AcousticModel(invalid_geometry); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        require(rejected, "listener outside cabin is rejected");
+
+        const auto spectrum_path = std::filesystem::temp_directory_path() / "ptm-phase2-spectrum-test.csv";
+        const auto sweep_path = std::filesystem::temp_directory_path() / "ptm-phase2-sweep-test.csv";
+        ptm::write_acoustic_spectrum_csv(spectrum_path, reflected);
+        const auto sweep_rows = ptm::write_acoustic_parameter_sweep_csv(
+            sweep_path, profile, {10.0, 20.0}, {0.5, 1.0});
+        require(sweep_rows > 0, "parameter sweep emits rows");
+        std::ifstream spectrum_file(spectrum_path);
+        std::ifstream sweep_file(sweep_path);
+        std::string spectrum_header, sweep_header;
+        std::getline(spectrum_file, spectrum_header);
+        std::getline(sweep_file, sweep_header);
+        require(spectrum_header.find("left_spl_db") != std::string::npos,
+                "spectrum CSV exposes SPL diagnostics");
+        require(sweep_header.find("speed_mps") != std::string::npos,
+                "sweep CSV exposes operating inputs");
+        std::filesystem::remove(spectrum_path);
+        std::filesystem::remove(sweep_path);
+
+        std::cout << "Phase 2 Stage 2 acoustics/diagnostics/sweep tests passed\n";
         return 0;
     } catch (const std::exception& error) {
         std::cerr << "PHASE 2 STAGE 1 TEST FAILURE: " << error.what() << '\n';
