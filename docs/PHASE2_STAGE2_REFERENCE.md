@@ -16,7 +16,8 @@ The output includes the reflection gain and phase for each ear. The model does n
 
 `ptm_acoustic_report` writes:
 - `acoustic-spectrum.csv`: frequency, source label, force proxy, each structural-stage displacement, cabin pressure, left/right pressure, SPL, reflection gains and phase.
-- `acoustic-sweep.csv`: operating speed/notch paired with each source frequency, cabin pressure and left/right SPL.
+- `acoustic-sweep.csv`: operating speed/notch, induction/PMSM motor family and supported PWM mode paired with each source frequency, cabin pressure and left/right SPL.
+- `acoustic-spectrum.svg`: log-frequency plot of left/right per-line SPL.
 
 SPL is calculated per spectral line relative to 20 µPa:
 
@@ -30,7 +31,7 @@ Example command: `./build/ptm_acoustic_report profiles/generic-induction.json ac
 
 ## 6. Deterministic sweeps and CI acceptance
 
-The report tool uses fixed speed and notch lists, no random sampling, and emits rows in stable nested-loop order. The regression test checks repeatability, reflection/direct-only behavior, coordinate validation, CSV headers and non-empty sweep output. CI builds and runs the acoustic report on Ubuntu and Windows, then publishes the executable and generated CSV reports as artifacts.
+The report tool uses fixed speed and notch lists and enumerates induction/PMSM plus the five supported PWM modes. It uses no random sampling and emits rows in stable nested-loop order. The regression test checks repeatability, reflection/direct-only behavior, coordinate validation, CSV headers and non-empty sweep output. CI builds and runs the acoustic report on Ubuntu and Windows, then publishes the executable and generated CSV reports as artifacts.
 
 ## Assumptions and limitations
 
