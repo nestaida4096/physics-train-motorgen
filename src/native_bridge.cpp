@@ -52,17 +52,6 @@ struct Snapshot {
     int running{};
 };
 
-const char* mode_name(ptm::PwmMode mode) {
-    switch (mode) {
-    case ptm::PwmMode::Sinusoidal: return "sinusoidal";
-    case ptm::PwmMode::Asynchronous: return "asynchronous";
-    case ptm::PwmMode::Synchronous: return "synchronous";
-    case ptm::PwmMode::Overmodulation: return "overmodulation";
-    case ptm::PwmMode::OnePulse: return "onepulse";
-    }
-    return "asynchronous";
-}
-
 int mode_number(ptm::PwmMode mode) {
     switch (mode) {
     case ptm::PwmMode::Asynchronous: return 0;
