@@ -1,24 +1,21 @@
 name: CI
-
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: \${{ github.workflow }}-\${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 on:
   push:
     branches: [main, "feature/**"]
   pull_request:
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   build-and-test:
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: \${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -58,11 +55,11 @@ jobs:
         if: runner.os == 'Linux'
       - name: Smoke test (Windows)
         run: |
-          .\\build\\Release\\ptm_simulate.exe profiles/generic-induction.json
-          .\\build\\Release\\ptm_acoustic_report.exe profiles/generic-induction.json acoustic-spectrum.csv acoustic-sweep.csv acoustic-spectrum.svg
-          .\\build\\Release\\ptm_render_wav.exe profiles/generic-induction.json train-motor.wav 0.25 48000
-          .\\build\\Release\\ptm_live_play.exe --help
-          .\\build\\Release\\ptm_live_gui.exe --help
+          .\build\Release\ptm_simulate.exe profiles/generic-induction.json
+          .\build\Release\ptm_acoustic_report.exe profiles/generic-induction.json acoustic-spectrum.csv acoustic-sweep.csv acoustic-spectrum.svg
+          .\build\Release\ptm_render_wav.exe profiles/generic-induction.json train-motor.wav 0.25 48000
+          .\build\Release\ptm_live_play.exe --help
+          .\build\Release\ptm_live_gui.exe --help
         if: runner.os == 'Windows'
       - name: Upload Linux build
         if: runner.os == 'Linux' && success()
@@ -110,7 +107,6 @@ jobs:
             README.md
           if-no-files-found: error
           retention-days: 30
-
   build-winui:
     runs-on: windows-latest
     steps:
@@ -119,11 +115,11 @@ jobs:
         with:
           dotnet-version: 8.0.428
       - uses: microsoft/setup-msbuild@v2
-      - name: Verify selected .NET SDK and Visual Studio MSBuild
+      - name: Build native simulation and audio bridge
         run: |
-          dotnet --info
-          msbuild -version
-      - name: Build WinUI 3 desktop shell
+          cmake -S . -B build-native -DPTM_BUILD_TESTS=OFF
+          cmake --build build-native --config Release --target ptm_native_bridge --parallel
+      - name: Build WinUI 3 desktop application
         run: msbuild ui/windows/PhysicsTrainMotorgen.WinUI/PhysicsTrainMotorgen.WinUI.csproj /restore /m /p:Configuration=Release
       - name: Stage and package WinUI desktop output
         shell: pwsh
@@ -131,28 +127,41 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $outputDir = "ui/windows/PhysicsTrainMotorgen.WinUI/bin/Release/net8.0-windows10.0.19041.0"
           $exe = Join-Path $outputDir "PhysicsTrainMotorgen.WinUI.exe"
+          $nativeBridge = "build-native/Release/ptm_native_bridge.dll"
           $required = @(
             $exe,
             (Join-Path $outputDir "PhysicsTrainMotorgen.WinUI.dll"),
             (Join-Path $outputDir "PhysicsTrainMotorgen.WinUI.deps.json"),
             (Join-Path $outputDir "PhysicsTrainMotorgen.WinUI.runtimeconfig.json"),
-            (Join-Path $outputDir "PhysicsTrainMotorgen.WinUI.pri")
+            (Join-Path $outputDir "PhysicsTrainMotorgen.WinUI.pri"),
+            $nativeBridge,
+            "profiles/generic-induction.json"
           )
           $missing = @($required | Where-Object { -not (Test-Path $_ -PathType Leaf) })
           if ($missing.Count -gt 0) {
-            Write-Error ("Missing required WinUI output files: " + ($missing -join ", "))
+            Write-Error ("Missing required WinUI/native output files: " + ($missing -join ", "))
             Get-ChildItem $outputDir -Recurse -ErrorAction SilentlyContinue | Select-Object FullName, Length
+            Get-ChildItem build-native -Recurse -ErrorAction SilentlyContinue | Select-Object FullName, Length
             exit 1
           }
+          Copy-Item $nativeBridge $outputDir -Force
+          New-Item -ItemType Directory -Force -Path (Join-Path $outputDir "profiles") | Out-Null
+          Copy-Item "profiles/generic-induction.json" (Join-Path $outputDir "profiles") -Force
+          Copy-Item "profiles/ui-pwm-schedule.json" (Join-Path $outputDir "profiles") -Force
           @"
           PhysicsTrainMotorgen WinUI 3 desktop build
-          
+
           Launch: PhysicsTrainMotorgen.WinUI.exe
-          Extract the complete archive before launching. Keep all files and the runtimes directory together.
-          
-          Runtime prerequisite:
-          This is an unpackaged WinUI 3 application. A compatible Microsoft Windows App Runtime 1.6 installation is required on the target PC. The archive contains the application build output and native runtime loader files; it does not install the Windows App Runtime.
-          
+          Extract the complete archive before launching. Keep the profiles directory and ptm_native_bridge.dll beside the application.
+
+          Runtime prerequisites:
+          - Compatible Microsoft Windows App Runtime 1.6 installation.
+          - Windows audio output device available for live playback.
+
+          Native engine:
+          ptm_native_bridge.dll contains the vehicle dynamics, electrical/acoustic models and real-time audio device bridge.
+          The generic profile and PWM schedule are development assumptions, not measured vehicle data.
+
           Build configuration: Release
           Target framework: net8.0-windows10.0.19041.0
           "@ | Set-Content -Path (Join-Path $outputDir "README-deployment.txt") -Encoding utf8
