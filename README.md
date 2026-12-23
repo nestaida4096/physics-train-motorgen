@@ -107,3 +107,14 @@ Example on a machine with an available audio device:
 ```
 
 The command renders PCM, streams it through the ring buffer, plays through the default output device and reports underrun/overrun counts. Device availability, latency and audible quality require manual hardware validation. See [PHASE3_STAGE2_REFERENCE.md](docs/PHASE3_STAGE2_REFERENCE.md).
+
+
+## Interactive live playback (Phase 3)
+
+Build target: `ptm_live_play` (48 kHz stereo). Run:
+
+```powershell
+.\build\Release\ptm_live_play.exe profiles/generic-induction.json
+```
+
+On Linux, use `./build/ptm_live_play profiles/generic-induction.json`. While playback runs, enter line-oriented updates such as `speed=35 accel=0.4 notch=0.8 mode=motoring`; supported modes are `motoring`, `coast`, and `brake`. Enter `quit` to stop. Control bounds and model/runtime limitations are documented in `docs/PHASE3_LIVE_CONTROL_REFERENCE.md`. Hosted CI validates the build and CLI help path; physical-device playback and long-duration stability still require manual testing.
