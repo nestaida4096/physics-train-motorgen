@@ -45,7 +45,10 @@ int main() {
         try { ptm::validate_live_control(invalid_pwm); }
         catch (const std::invalid_argument&) { rejected = true; }
         require(rejected, "even synchronous pulse ratio rejected");
-        std::cout << "Phase 3 live control tests passed\\n";
+        state = ptm::parse_live_control("pwm_mode=synchronous carrier=4800 pulse_ratio=21", state);
+        require(state.pwm_mode == ptm::PwmMode::Synchronous && state.carrier_frequency_hz == 4800.0 &&
+                state.pulse_ratio == 21, "console PWM controls parsed");
+        std::cout << "Phase 3 live control tests passed\n";
         return 0;
     } catch (const std::exception& error) {
         std::cerr << "Phase 3 live control test failure: " << error.what() << '\n';
