@@ -4,7 +4,7 @@
 
 The producer side runs outside the audio callback. It converts the offline PCM result into normalized float stereo frames and writes them into a fixed-capacity single-producer/single-consumer (SPSC) ring buffer. The miniaudio device callback is the sole consumer and only copies available frames into the output buffer, zero-filling any shortage.
 
-The ring uses power-of-two storage and monotonic read/write indices. Producer writes publish with release ordering; consumer reads with acquire ordering. The callback does not allocate memory, block, log, or acquire a mutex. Counters for dropped producer frames (overrun) and inserted silent frames (underrun) use relaxed atomic increments.
+The ring uses power-of-two storage and monotonic read/write indices. Producer writes publish with release ordering; consumer reads with acquire ordering. The callback does not allocate memory, block, log, or acquire a mutex. Counters for dropped producer frames (overrun) and inserted silent frames (underrun) use relaxed atomic increments. The device adapter also reports callback count and maximum callback duration in nanoseconds; timing is sampled with a monotonic clock and updated through a lock-free atomic maximum.
 
 ## Device backend
 
@@ -14,7 +14,7 @@ Miniaudio 0.11.22 provides platform device backends (WASAPI on Windows, ALSA/Pul
 
 `ptm_realtime_play profiles/generic-induction.json [duration_seconds] [sample_rate_hz]`
 
-The command renders a deterministic PCM buffer, pre-fills the ring, starts the default playback device, feeds remaining frames from the producer thread, then drains and stops the device. It reports underrun/overrun counts. On a machine without a supported audio device, initialization returns a diagnostic error; no silent fallback is claimed.
+The command renders a deterministic PCM buffer, pre-fills the ring, starts the default playback device, feeds remaining frames from the producer thread, then drains and stops the device. It reports underrun/overrun counts, callback count and maximum callback duration. On a machine without a supported audio device, initialization returns a diagnostic error; no silent fallback is claimed.
 
 ## Real-time constraints and limits
 
