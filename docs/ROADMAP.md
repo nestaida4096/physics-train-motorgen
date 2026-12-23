@@ -208,8 +208,8 @@ Stage 1 work packages 1–3 are implemented and accepted after Actions run [#53]
 Implemented on `feature/phase-2-electromagnetic-acoustics`:
 - Rectangular cabin geometry, source/listener positions and left/right ear offsets.
 - Direct plus six first-order image-source reflections, complex pressure summation, path-length phase and per-ear reflection gains.
-- Per-spectral-line SPL and stage/source diagnostics in CSV.
-- Deterministic speed/notch parameter sweep and `ptm_acoustic_report` CLI.
+- Per-spectral-line SPL and stage/source diagnostics in CSV, plus a log-frequency left/right SPL SVG plot.
+- Deterministic speed/notch sweep across induction/PMSM motor types and all five supported PWM modes; `ptm_acoustic_report` CLI.
 - Regression coverage for direct-only/reflected paths, listener bounds, SPL diagnostics and sweep output.
 - CI smoke execution of both simulators/report tools on Windows and Linux, with generated reports and executables included in artifacts.
 
