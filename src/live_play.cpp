@@ -72,7 +72,7 @@ int main(int argc, char** argv) {
         std::atomic<std::uint64_t> generation{0};
         std::vector<ptm::CabinSpectralLine> active_lines;
         std::vector<ptm::StereoFrame> blended(block_frames);
-        std::uint64_t seen_generation = UINT64_MAX;
+        std::uint64_t seen_generation = 0U;
         std::size_t queued = 0U;
         double timeline = 0.0;
         std::uint64_t rendered_blocks = 0U;
