@@ -79,3 +79,16 @@ The cabin model now includes configurable rectangular cabin geometry, source/lis
 The `ptm_acoustic_report` executable exports per-line spectrum/SPL diagnostics to CSV, a log-frequency left/right SPL plot to SVG, and a deterministic sweep across speed, notch, induction/PMSM motor family and all five supported PWM modes. Example: `./build/ptm_acoustic_report profiles/generic-induction.json acoustic-spectrum.csv acoustic-sweep.csv acoustic-spectrum.svg`.
 
 These results are diagnostic spectral lines, not broadband SPL or a playable waveform. The room model is first-order only; it does not include diffuse reverberation, frequency-dependent absorption, scattering, HRTFs or measured cabin impulse responses. Generic source, structural and room parameters are not vehicle calibration. See [PHASE2_STAGE2_REFERENCE.md](docs/PHASE2_STAGE2_REFERENCE.md).
+
+
+## Phase 3 Stage 1: offline PCM and WAV
+
+The `ptm_render_wav` executable converts the Phase 2 left/right cabin spectral lines into deterministic stereo additive synthesis and writes RIFF/WAVE integer PCM. Defaults are 48 kHz, 24-bit stereo and 2 seconds, with short fade-in/out and peak protection. 16-bit and 24-bit PCM are supported.
+
+Example:
+
+```sh
+./build/ptm_render_wav profiles/generic-induction.json train-motor.wav 2.0 48000
+```
+
+The CLI reports frame count, peak, applied gain and clipped sample count. The output is a playable spectral-line approximation, not a measured recording or a continuous transient motor simulation. See [PHASE3_STAGE1_REFERENCE.md](docs/PHASE3_STAGE1_REFERENCE.md). Real-time audio-device playback and lock-free streaming are Stage 2.
