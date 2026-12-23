@@ -1,5 +1,6 @@
 #pragma once
 #include "ptm/types.hpp"
+#include <string>
 #include <vector>
 
 namespace ptm {
@@ -10,8 +11,15 @@ struct StructuralMode {
     double modal_gain{1.0};
 };
 
+struct TransferFunctionPoint {
+    double frequency_hz{0.0};
+    double magnitude{1.0};
+    double phase_rad{0.0};
+};
+
+enum class AcousticSourceKind { Electromagnetic, GearMesh, Bearing, CoolingFan };
+
 struct AcousticConfig {
-    // Effective electromagnetic air-gap area used by the lumped Maxwell-stress estimate.
     double effective_airgap_area_m2{0.12};
     double pwm_force_ratio{0.08};
     double motor_static_m_per_n{2.0e-7};
@@ -22,14 +30,42 @@ struct AcousticConfig {
     double right_gain{0.96};
     double left_delay_seconds{0.0};
     double right_delay_seconds{0.00018};
+
+    // Electromagnetic force-order amplitudes relative to the 2*fe component.
+    std::vector<int> electromagnetic_force_orders{2, 4, 6, 12};
+    double slot_pass_ratio{0.035};
+    int stator_slot_count{36};
+    int rotor_bar_count{28};
+    std::vector<int> pwm_carrier_orders{1, 2};
+    double pwm_harmonic_decay{0.35};
+
+    // Auxiliary source parameters. All ratios are explicit generic assumptions.
+    int gear_mesh_teeth{64};
+    double gear_mesh_force_ratio{0.025};
+    double bearing_order{3.2};
+    double bearing_force_ratio{0.012};
+    int fan_blade_count{7};
+    double fan_speed_ratio{0.85};
+    double fan_force_ratio{0.008};
+
     std::vector<StructuralMode> motor_modes{{120.0, 0.035, 2.8}, {430.0, 0.025, 1.4}};
     std::vector<StructuralMode> bogie_modes{{72.0, 0.045, 1.8}};
     std::vector<StructuralMode> body_modes{{38.0, 0.035, 2.2}, {155.0, 0.04, 1.2}};
     std::vector<StructuralMode> cabin_modes{{95.0, 0.08, 1.5}, {260.0, 0.10, 0.8}};
+
+    // Optional measured/identified magnitude+phase response curves, linearly interpolated.
+    std::vector<TransferFunctionPoint> motor_transfer;
+    std::vector<TransferFunctionPoint> bogie_transfer;
+    std::vector<TransferFunctionPoint> body_transfer;
+    std::vector<TransferFunctionPoint> cabin_transfer;
+    bool transfer_data_is_measured{false};
+    std::string transfer_data_provenance;
 };
 
 struct CabinSpectralLine {
     double frequency_hz{0.0};
+    AcousticSourceKind source_kind{AcousticSourceKind::Electromagnetic};
+    std::string source_label;
     double electromagnetic_force_n{0.0};
     double motor_displacement_m{0.0};
     double bogie_displacement_m{0.0};
