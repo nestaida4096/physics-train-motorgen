@@ -1,6 +1,6 @@
 #pragma once
 #include "ptm/types.hpp"
-#include "ptm/master_controller.hpp""
+#include "ptm/master_controller.hpp"
 #include <cmath>
 #include <sstream>
 #include <stdexcept>
