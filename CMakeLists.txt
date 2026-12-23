@@ -10,6 +10,7 @@ add_library(ptm_core
     src/profile.cpp
     src/electrical_model.cpp
     src/acoustic_model.cpp
+    src/acoustic_analysis.cpp
 )
 target_include_directories(ptm_core PUBLIC include)
 target_compile_features(ptm_core PUBLIC cxx_std_20)
@@ -22,6 +23,9 @@ endif()
 
 add_executable(ptm_simulate src/main.cpp)
 target_link_libraries(ptm_simulate PRIVATE ptm_core)
+
+add_executable(ptm_acoustic_report src/acoustic_report.cpp)
+target_link_libraries(ptm_acoustic_report PRIVATE ptm_core)
 
 if(PTM_BUILD_TESTS)
   enable_testing()
