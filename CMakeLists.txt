@@ -9,6 +9,7 @@ FetchContent_MakeAvailable(json)
 add_library(ptm_core
     src/profile.cpp
     src/electrical_model.cpp
+    src/acoustic_model.cpp
 )
 target_include_directories(ptm_core PUBLIC include)
 target_compile_features(ptm_core PUBLIC cxx_std_20)
@@ -32,5 +33,8 @@ if(PTM_BUILD_TESTS)
   target_link_libraries(ptm_phase1_extended_tests PRIVATE ptm_core)
   target_compile_definitions(ptm_phase1_extended_tests PRIVATE PTM_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
   add_test(NAME ptm_phase1_extended_tests COMMAND ptm_phase1_extended_tests)
+  add_executable(ptm_phase2_acoustic_tests tests/phase2_acoustic_tests.cpp)
+  target_link_libraries(ptm_phase2_acoustic_tests PRIVATE ptm_core)
+  add_test(NAME ptm_phase2_acoustic_tests COMMAND ptm_phase2_acoustic_tests)
   add_test(NAME ptm_profile_schema_parity COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/test_profile_schema.py ${CMAKE_SOURCE_DIR} $<TARGET_FILE:ptm_simulate>)
 endif()
