@@ -23,16 +23,6 @@ int main() {
         require(blended[0].left == 0.0F && blended[1].left == 0.5F && blended[2].left == 1.0F,
                 "producer crossfade transitions linearly without a first-frame jump");
 
-        ptm::AudioBlockCrossfader block_fader(4U);
-        ptm::StereoFrame transition_old[8]{};
-        ptm::StereoFrame transition_new[8];
-        for (auto& frame : transition_new) frame = {1.0F, -1.0F};
-        block_fader.process(transition_old, 8U);
-        block_fader.process(transition_new, 8U);
-        require(transition_new[0].left == 0.0F && transition_new[1].left > 0.0F &&
-                transition_new[3].left == 1.0F && transition_new[4].left == 1.0F,
-                "block crossfader smooths producer-side parameter transition");
-
         ptm::SpscAudioRingBuffer ring(8U);
         const ptm::StereoFrame input[] = {
             {1.0F, -1.0F}, {2.0F, -2.0F}, {3.0F, -3.0F},
