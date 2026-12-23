@@ -35,6 +35,7 @@ add_library(ptm_core
     src/acoustic_model.cpp
     src/acoustic_analysis.cpp
     src/pcm_renderer.cpp
+    src/vehicle_dynamics.cpp
 )
 target_include_directories(ptm_core PUBLIC include)
 target_compile_features(ptm_core PUBLIC cxx_std_20)
@@ -98,6 +99,9 @@ if(PTM_BUILD_TESTS)
   target_include_directories(ptm_phase3_master_controller_tests PRIVATE include)
   target_compile_features(ptm_phase3_master_controller_tests PRIVATE cxx_std_20)
   add_test(NAME ptm_phase3_master_controller_tests COMMAND ptm_phase3_master_controller_tests)
+  add_executable(ptm_phase3_vehicle_dynamics_tests tests/phase3_vehicle_dynamics_tests.cpp)
+  target_link_libraries(ptm_phase3_vehicle_dynamics_tests PRIVATE ptm_core)
+  add_test(NAME ptm_phase3_vehicle_dynamics_tests COMMAND ptm_phase3_vehicle_dynamics_tests)
   add_executable(ptm_phase3_pwm_schedule_tests tests/phase3_pwm_schedule_tests.cpp)
   target_include_directories(ptm_phase3_pwm_schedule_tests PRIVATE include)
   target_compile_features(ptm_phase3_pwm_schedule_tests PRIVATE cxx_std_20)
