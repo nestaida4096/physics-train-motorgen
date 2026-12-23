@@ -40,7 +40,7 @@ void inherit_continuous_phases(std::vector<ptm::CabinSpectralLine>& next,
     std::vector<bool> used(previous.size(), false);
     for (auto& line : next) {
         for (std::size_t i = 0; i < previous.size(); ++i) {
-            if (!used[i] && line.kind == previous[i].kind && line.label == previous[i].label) {
+            if (!used[i] && line.source_kind == previous[i].source_kind && line.source_label == previous[i].source_label) {
                 line.left_phase_rad = previous[i].left_phase_rad;
                 line.right_phase_rad = previous[i].right_phase_rad;
                 used[i] = true;
