@@ -70,3 +70,12 @@ scope and remaining acceptance work are tracked in
 Phase 2 is being executed in two gated stages. **Stage 1 covers work packages 1–3**: expanded electromagnetic force orders/PWM sidebands, auxiliary gear/bearing/fan source lines, and optional measured transfer-function curve inputs for each transmission stage. The current source amplitudes and default modal parameters remain generic placeholders; the source and transfer interfaces are not evidence of vehicle calibration.
 
 Stage 1 reference: [PHASE2_STAGE1_REFERENCE.md](docs/PHASE2_STAGE1_REFERENCE.md). Stage 2 (cabin reflections/spatial geometry, diagnostics/visualization, parameter sweeps and full CI acceptance) starts only after Stage 1 implementation and CI validation.
+
+
+## Phase 2 Stage 2: cabin acoustics and diagnostics
+
+The cabin model now includes configurable rectangular cabin geometry, source/listener positions, separate left/right ear locations, and direct plus six first-order image-source reflections. Reflected pressures are summed as complex phasors using path-length phase and configurable wall/floor/ceiling pressure-reflection coefficients.
+
+The `ptm_acoustic_report` executable exports per-line spectrum/SPL diagnostics and a deterministic speed/notch sweep to CSV. Example: `./build/ptm_acoustic_report profiles/generic-induction.json acoustic-spectrum.csv acoustic-sweep.csv`.
+
+These results are diagnostic spectral lines, not broadband SPL or a playable waveform. The room model is first-order only; it does not include diffuse reverberation, frequency-dependent absorption, scattering, HRTFs or measured cabin impulse responses. Generic source, structural and room parameters are not vehicle calibration. See [PHASE2_STAGE2_REFERENCE.md](docs/PHASE2_STAGE2_REFERENCE.md).
