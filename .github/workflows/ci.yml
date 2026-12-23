@@ -22,6 +22,9 @@ jobs:
           python-version: "3.x"
       - name: Install schema validator
         run: python -m pip install jsonschema
+      - name: Install Linux audio backend headers
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+        if: runner.os == 'Linux'
       - name: Configure
         run: cmake -S . -B build -DPTM_BUILD_TESTS=ON
       - name: Build
@@ -36,6 +39,9 @@ jobs:
         if: runner.os == 'Linux'
       - name: Offline WAV render smoke test (Linux)
         run: ./build/ptm_render_wav profiles/generic-induction.json train-motor.wav 0.25 48000
+        if: runner.os == 'Linux'
+      - name: Realtime player CLI smoke test (Linux)
+        run: ./build/ptm_realtime_play --help
         if: runner.os == 'Linux'
       - name: Smoke test (Windows)
         run: |
@@ -52,11 +58,13 @@ jobs:
             build/ptm_simulate
             build/ptm_acoustic_report
             build/ptm_render_wav
+            build/ptm_realtime_play
             train-motor.wav
             acoustic-spectrum.csv
             acoustic-sweep.csv
             acoustic-spectrum.svg
             docs/PHASE3_STAGE1_REFERENCE.md
+            docs/PHASE3_STAGE2_REFERENCE.md
             profiles/generic-induction.json
             profiles/profile.schema.json
             README.md
@@ -71,6 +79,7 @@ jobs:
             build/Release/ptm_simulate.exe
             build/Release/ptm_acoustic_report.exe
             build/Release/ptm_render_wav.exe
+            build/Release/ptm_realtime_play.exe
             train-motor.wav
             acoustic-spectrum.csv
             acoustic-sweep.csv
