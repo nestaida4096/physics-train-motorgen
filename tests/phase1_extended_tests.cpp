@@ -1,5 +1,6 @@
 #include "ptm/electrical_model.hpp"
 #include "ptm/profile.hpp"
+#include <array>
 #include <cmath>
 #include <complex>
 #include <filesystem>
