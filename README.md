@@ -111,10 +111,23 @@ The command renders PCM, streams it through the ring buffer, plays through the d
 
 ## Interactive live playback (Phase 3)
 
-Build target: `ptm_live_play` (48 kHz stereo). Run:
+Two control front ends are available:
+
+- `ptm_live_play`: line-oriented console control.
+- `ptm_live_gui`: browser-based control panel for speed, acceleration, notch and motoring/coast/electric-brake mode.
+
+Run the GUI on Windows:
 
 ```powershell
-.\build\Release\ptm_live_play.exe profiles/generic-induction.json
+.\build\Release\ptm_live_gui.exe profiles/generic-induction.json
 ```
 
-On Linux, use `./build/ptm_live_play profiles/generic-induction.json`. While playback runs, enter line-oriented updates such as `speed=35 accel=0.4 notch=0.8 mode=motoring`; supported modes are `motoring`, `coast`, and `brake`. Enter `quit` to stop. Control bounds and model/runtime limitations are documented in `docs/PHASE3_LIVE_CONTROL_REFERENCE.md`. Hosted CI validates the build and CLI help path; physical-device playback and long-duration stability still require manual testing.
+Run on Linux:
+
+```sh
+./build/ptm_live_gui profiles/generic-induction.json
+```
+
+Open `http://127.0.0.1:8765/` in a browser. An optional second argument selects a port from 1024 to 65535. The HTTP server binds only to loopback; it is not exposed to the LAN. The page polls playback diagnostics and sends control updates to the local process. The audio callback remains independent of HTTP and GUI processing.
+
+Speed is displayed in km/h and converted to m/s internally. Acceleration is in m/s², and notch is normalized to 0–100%. The generic profile remains an assumed software test profile, not measured vehicle data. GUI startup, browser/device behavior and long-duration playback still require physical-machine validation. See [PHASE3_LIVE_CONTROL_REFERENCE.md](docs/PHASE3_LIVE_CONTROL_REFERENCE.md).
