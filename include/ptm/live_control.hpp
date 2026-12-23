@@ -9,6 +9,8 @@
 namespace ptm {
 struct LiveControlState {
     std::string master_position{"P3"};
+    bool brake_interlock_active{false};
+    bool emergency_brake_latched{false};
     PwmMode pwm_mode{PwmMode::Asynchronous};
     double carrier_frequency_hz{900.0};
     int pulse_ratio{15};
@@ -34,8 +36,23 @@ inline LiveControlState parse_live_control(const std::string& command, LiveContr
         const auto value = token.substr(equal + 1U);
         std::size_t used = 0;
         if (key == "master") {
-            (void)master_controller_command(value);
+            const auto next_command = master_controller_command(value);
+            if (current.emergency_brake_latched &&
+                next_command.action != MasterControllerAction::Neutral)
+                throw std::invalid_argument("emergency brake is latched; move the master controller to N before any other position");
+            if (current.brake_interlock_active &&
+                next_command.action == MasterControllerAction::Power)
+                throw std::invalid_argument("brake-to-power transition requires an intermediate N position");
             current.master_position = value;
+            if (next_command.action == MasterControllerAction::EmergencyBrake) {
+                current.brake_interlock_active = true;
+                current.emergency_brake_latched = true;
+            } else if (next_command.action == MasterControllerAction::ServiceBrake) {
+                current.brake_interlock_active = true;
+            } else if (next_command.action == MasterControllerAction::Neutral) {
+                current.brake_interlock_active = false;
+                current.emergency_brake_latched = false;
+            }
             continue;
         }
         if (key == "pwm_mode") {
