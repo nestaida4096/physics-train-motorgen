@@ -12,6 +12,18 @@ void validate_profile(const VehicleProfile& p) {
     const auto positive_finite = [](double value) { return value > 0.0 && std::isfinite(value); };
     if (!positive_finite(p.wheel_diameter_m)) throw std::invalid_argument("wheel_diameter_m must be finite and positive");
     if (!positive_finite(p.gear_ratio)) throw std::invalid_argument("gear_ratio must be finite and positive");
+    if (!positive_finite(p.mass_kg) || !positive_finite(p.rotating_mass_factor) ||
+        p.rotating_mass_factor < 1.0 || p.rotating_mass_factor > 1.3 ||
+        p.motor_count <= 0 || p.motor_count > 32 ||
+        !positive_finite(p.drive_efficiency) || p.drive_efficiency > 1.0 ||
+        !positive_finite(p.max_tractive_force_n) ||
+        !positive_finite(p.max_service_brake_force_n) ||
+        !positive_finite(p.max_emergency_brake_force_n) ||
+        p.max_emergency_brake_force_n < p.max_service_brake_force_n ||
+        !std::isfinite(p.davis_a_n) || p.davis_a_n < 0.0 ||
+        !std::isfinite(p.davis_b_n_per_mps) || p.davis_b_n_per_mps < 0.0 ||
+        !std::isfinite(p.davis_c_n_per_mps2) || p.davis_c_n_per_mps2 < 0.0)
+        throw std::invalid_argument("vehicle dynamics parameters are outside valid ranges");
     if (p.inverter.levels != 2 && p.inverter.levels != 3) throw std::invalid_argument("inverter.levels must be 2 or 3");
     if (!positive_finite(p.inverter.dc_link_voltage_v) || !positive_finite(p.inverter.carrier_frequency_hz))
         throw std::invalid_argument("inverter voltage/frequency must be finite and positive");
@@ -38,6 +50,17 @@ VehicleProfile load_profile(const std::filesystem::path& path) {
     p.name = j.at("name").get<std::string>();
     p.wheel_diameter_m = j.at("vehicle").at("wheel_diameter_m").get<double>();
     p.gear_ratio = j.at("vehicle").at("gear_ratio").get<double>();
+    const auto& vehicle = j.at("vehicle");
+    p.mass_kg = vehicle.value("mass_kg", p.mass_kg);
+    p.rotating_mass_factor = vehicle.value("rotating_mass_factor", p.rotating_mass_factor);
+    p.motor_count = vehicle.value("motor_count", p.motor_count);
+    p.drive_efficiency = vehicle.value("drive_efficiency", p.drive_efficiency);
+    p.max_tractive_force_n = vehicle.value("max_tractive_force_n", p.max_tractive_force_n);
+    p.max_service_brake_force_n = vehicle.value("max_service_brake_force_n", p.max_service_brake_force_n);
+    p.max_emergency_brake_force_n = vehicle.value("max_emergency_brake_force_n", p.max_emergency_brake_force_n);
+    p.davis_a_n = vehicle.value("davis_a_n", p.davis_a_n);
+    p.davis_b_n_per_mps = vehicle.value("davis_b_n_per_mps", p.davis_b_n_per_mps);
+    p.davis_c_n_per_mps2 = vehicle.value("davis_c_n_per_mps2", p.davis_c_n_per_mps2);
     const auto& inverter = j.at("inverter");
     if (!inverter.at("levels").is_number_integer())
         throw std::invalid_argument("inverter.levels must be an integer");
