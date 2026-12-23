@@ -8,7 +8,7 @@ The live vehicle control interface accepts 15 master-controller positions:
 - N: neutral / coast.
 - P1 through P5: five traction demand levels.
 
-The command parser rejects direct speed= and accel= assignments. Vehicle speed and acceleration are state outputs from the motion integrator, not operator-set values.
+The command parser rejects direct speed= and accel= assignments. Vehicle speed and acceleration are state outputs from the motion integrator, not operator-set values. A service-brake-to-power transition requires an intermediate N position. EB is latched: only N can reset it, and traction cannot be selected before that reset.
 
 ## Vehicle force balance
 
@@ -55,6 +55,6 @@ The PWM schedule remains automatically selected from motor electrical frequency.
 
 ## Validation
 
-The vehicle-dynamics regression test covers traction from rest and force limits, neutral coasting under Davis resistance, service braking and electric/mechanical brake force, emergency braking, no negative speed at standstill, invalid time steps and initial speeds, and deterministic repeated integration.
+The vehicle-dynamics regression test covers all five power notches and all eight service-brake notches with monotonic force response, traction from rest and force limits, neutral coasting under Davis resistance, service braking and electric/mechanical brake force, emergency braking, no negative speed at standstill, invalid time steps and initial speeds, and deterministic repeated integration. Live-control tests cover the neutral-reset interlock and emergency-brake latch.
 
 This is a first longitudinal dynamics slice. It does not yet model multiple cars, coupler forces, grade/curve resistance, wheel slip control, adhesion variation, brake build-up delay, pneumatic pressure propagation, regenerative power limits, motor thermal limits, or detailed traction inverter current control.
