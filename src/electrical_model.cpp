@@ -67,7 +67,7 @@ ElectricalState ElectricalModel::evaluate(const OperatingPoint& in,double t) con
  if(profile_.inverter.pwm_mode==PwmMode::Sinusoidal||profile_.inverter.pwm_mode==PwmMode::OnePulse)carrier=0.0;
  if(profile_.inverter.pwm_mode==PwmMode::Synchronous){const double pulses=std::max(1.0,std::round(profile_.inverter.carrier_frequency_hz/std::max(fe,1.0)));carrier=tri(t,fe*pulses);}
  std::array<int,3> sw{};std::array<double,3> pole{};
- for(size_t i=0;i<3;i++){sw[i]=state(refs[i],carrier,profile_.inverter.levels);pole[i]=sw[i]*vdc/2.0;}
+ for(size_t i=0;i<3;i++){sw[i]=state(refs[i],carrier,profile_.inverter.levels);pole[i]=profile_.inverter.pwm_mode==PwmMode::Sinusoidal?refs[i]*vdc/2.0:static_cast<double>(sw[i])*vdc/2.0;}
  const double cm=(pole[0]+pole[1]+pole[2])/3.0;for(double& x:pole)x-=cm;
  ElectricalState out;out.electrical_frequency_hz=fe;out.fundamental_line_voltage_rms_v=std::sqrt(3.0)*vphase;out.synchronous_speed_rad_s=ws;out.estimated_torque_nm=torque;out.estimated_current_rms_a=current;out.estimated_slip=slip;out.d_axis_current_a=id;out.q_axis_current_a=iq;out.stator_flux_wb=flux;out.phase_voltage_v=pole;out.phase_switch_state=sw;return out;
 }
