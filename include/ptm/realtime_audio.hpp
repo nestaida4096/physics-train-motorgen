@@ -46,6 +46,8 @@ public:
     void start();
     void stop() noexcept;
     [[nodiscard]] bool is_running() const noexcept;
+    [[nodiscard]] std::uint64_t callback_count() const noexcept;
+    [[nodiscard]] std::uint64_t max_callback_time_ns() const noexcept;
 
 private:
     struct Impl;
