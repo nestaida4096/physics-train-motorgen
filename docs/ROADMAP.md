@@ -329,3 +329,19 @@ Implemented on feature/phase-3-pcm-wav-realtime:
 - Added Stage 3 reference documentation at docs/PHASE3_STAGE3_VEHICLE_DYNAMICS.md.
 
 The generic vehicle parameters are assumed development values, not measured vehicle data. This is a single-body longitudinal model; consist/coupler dynamics, grade and curve resistance, wheel-slip control, brake build-up delay, pneumatic propagation, regenerative power limits and thermal effects remain out of scope. The Stage 3 code still requires Windows/Linux CI confirmation before acceptance.
+
+### Phase 3 status review after CI #327 (2026-12-23)
+
+CI #327 passed on the PR branch: WinUI build, Windows C++ build/tests/smoke test, and Ubuntu C++ build/tests/Linux smoke checks all succeeded. Stage 3 vehicle-dynamics and master-controller changes are therefore accepted at the software-CI level; this does not establish calibration against a real vehicle.
+
+The WinUI CI job previously compiled the application but did not publish it. The workflow now validates the expected executable and runtime files, writes deployment notes, packages the complete Release output directory into `physics-train-motorgen-winui-windows-x64.zip`, and uploads that archive as a 30-day Actions artifact. The app remains unpackaged and requires a compatible Microsoft Windows App Runtime 1.6 installation on the target PC.
+
+Current Phase 3 status:
+- Stage 1 — offline PCM/WAV: implemented and CI-accepted.
+- Stage 2 — real-time playback software path: CI-accepted; physical-device playback, latency and audible quality still require manual validation.
+- Stage 3 — master controller and longitudinal vehicle dynamics: implemented and CI-accepted by #327; generic parameters remain assumptions, not measured train data.
+- Stage 4 — automatic profile-driven PWM selection and JSON validation exist; visual authoring/editor, preview and full transition validation remain incomplete.
+- Stage 5 — WinUI 3 shell builds, but it is not yet connected to the simulation/audio core; the browser GUI remains and has not been removed. Native UI replacement is incomplete.
+- Stage 6 — audio continuity redesign and loopback PCM discontinuity proof remain incomplete.
+
+**Phase 3 remains in progress.** The new WinUI archive publication must pass a subsequent Actions run before it can be considered a verified downloadable artifact. Real-device playback and the outstanding Stage 4–6 acceptance items remain blockers.
