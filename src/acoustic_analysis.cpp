@@ -1,6 +1,7 @@
 #include "ptm/acoustic_analysis.hpp"
 #include "ptm/electrical_model.hpp"
 #include <fstream>
+#include <cmath>
 #include <iomanip>
 #include <stdexcept>
 
