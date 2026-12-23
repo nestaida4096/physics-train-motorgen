@@ -7,6 +7,7 @@
 #include <chrono>
 #include <exception>
 #include <iostream>
+#include <string>
 #include <limits>
 #include <thread>
 #include <vector>
@@ -73,6 +74,8 @@ int main(int argc, char** argv) {
         std::cout << "frames=" << total_frames << " sample_rate_hz=" << pcm.sample_rate_hz
                   << " underrun_frames=" << ring.underrun_frames()
                   << " overrun_frames=" << ring.overrun_frames()
+                  << " callbacks=" << device.callback_count()
+                  << " callback_max_ns=" << device.max_callback_time_ns()
                   << " drained=" << (drained ? "true" : "false") << '\n';
         return drained && ring.overrun_frames() == 0U ? 0 : 3;
     } catch (const std::exception& error) {
