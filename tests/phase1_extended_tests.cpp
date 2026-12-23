@@ -29,14 +29,16 @@ constexpr double fs=20000.0,dt=1.0/fs;
 const std::array<ptm::PwmMode,5> modes{ptm::PwmMode::Sinusoidal,ptm::PwmMode::Asynchronous,ptm::PwmMode::Synchronous,ptm::PwmMode::Overmodulation,ptm::PwmMode::OnePulse};
 std::array<double,5> fundamental_peaks{};
 std::array<double,5> carrier_peaks{};
-std::array<double,5> third_harmonics{};\nstd::array<double,5> fifth_harmonics{};
+std::array<double,5> third_harmonics{};
+std::array<double,5> fifth_harmonics{};
 for(std::size_t i=0;i<modes.size();++i){
  c.inverter.pwm_mode=modes[i];ptm::ElectricalModel m(c);
  auto samples=m.simulate({coherent_speed,0,.8,ptm::OperatingMode::Motoring},.09995,dt);
  std::vector<double>x;x.reserve(samples.size());for(const auto&s:samples)x.push_back(s.state.phase_voltage_v[0]);
  fundamental_peaks[i]=dft(x,100.0,fs);
  carrier_peaks[i]=dft(x,900.0,fs);
- third_harmonics[i]=dft(x,300.0,fs);\n fifth_harmonics[i]=dft(x,500.0,fs);
+ third_harmonics[i]=dft(x,300.0,fs);
+ fifth_harmonics[i]=dft(x,500.0,fs);
 }
 check(std::abs(fundamental_peaks[0]-600.0)<1.0,"sinusoidal PWM fundamental reference");
 check(fundamental_peaks[1]>540.0&&fundamental_peaks[1]<660.0,"asynchronous PWM fundamental tolerance");
