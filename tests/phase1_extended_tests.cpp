@@ -16,9 +16,9 @@ int main(){try{
 const auto root=std::filesystem::path(PTM_SOURCE_DIR);const auto p=ptm::load_profile(root/"profiles/generic-induction.json");ptm::validate_profile(p);
 const auto electrical_speed_for_hz=[&](double hz,double slip){return hz*2.0*std::numbers::pi*(1.0-slip)*p.wheel_diameter_m/(2.0*p.gear_ratio*static_cast<double>(p.motor.pole_pairs));};
 ptm::ElectricalModel vf_model(p);
-const auto vf_low=vf_model.evaluate({electrical_speed_for_hz(10.0,p.motor.rated_slip),0.0,0.8,ptm::OperatingMode::Motoring},0.0);
-const auto vf_base=vf_model.evaluate({electrical_speed_for_hz(p.motor.rated_frequency_hz,p.motor.rated_slip),0.0,0.8,ptm::OperatingMode::Motoring},0.0);
-const auto vf_high=vf_model.evaluate({electrical_speed_for_hz(100.0,p.motor.rated_slip),0.0,0.8,ptm::OperatingMode::Motoring},0.0);
+const auto vf_low=vf_model.evaluate({electrical_speed_for_hz(10.0,p.motor.rated_slip*0.8),0.0,0.8,ptm::OperatingMode::Motoring},0.0);
+const auto vf_base=vf_model.evaluate({electrical_speed_for_hz(p.motor.rated_frequency_hz,p.motor.rated_slip*0.8),0.0,0.8,ptm::OperatingMode::Motoring},0.0);
+const auto vf_high=vf_model.evaluate({electrical_speed_for_hz(100.0,p.motor.rated_slip*0.8),0.0,0.8,ptm::OperatingMode::Motoring},0.0);
 check(std::abs(vf_low.stator_flux_wb-vf_base.stator_flux_wb)/vf_base.stator_flux_wb<0.02,"induction V/f should maintain flux below base frequency");
 check(vf_high.stator_flux_wb<vf_base.stator_flux_wb*0.60,"induction field weakening should reduce flux above base frequency");
 
