@@ -18,6 +18,11 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        AsyncThreshold.TextChanged += PwmInput_TextChanged;
+        OnePulseThreshold.TextChanged += PwmInput_TextChanged;
+        Hysteresis.TextChanged += PwmInput_TextChanged;
+        CarrierFrequency.TextChanged += PwmInput_TextChanged;
+        PulseRatio.TextChanged += PwmInput_TextChanged;
         var bundledProfiles = Path.Combine(AppContext.BaseDirectory, "profiles");
         var userProfiles = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
