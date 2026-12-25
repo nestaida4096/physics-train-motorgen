@@ -217,7 +217,8 @@ public sealed partial class MainWindow : Window
                 throw new InvalidOperationException(NativeEngine.LastError());
             var scheduleJson = JsonSerializer.Serialize(new
             {
-                schema_version = 1,\n                asynchronous_to_synchronous_hz = a,
+                schema_version = 1,
+                asynchronous_to_synchronous_hz = a,
                 synchronous_to_one_pulse_hz = b,
                 hysteresis_hz = h,
                 asynchronous_carrier_hz = carrier,
