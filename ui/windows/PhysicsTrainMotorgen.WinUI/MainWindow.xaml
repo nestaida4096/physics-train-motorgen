@@ -84,15 +84,15 @@
                     <StackPanel Spacing="12">
                         <TextBlock Text="速度・電気周波数に応じたPWM切替条件を編集します。" TextWrapping="Wrap"/>
                         <TextBlock Text="非同期 → 同期 (Hz)"/>
-                        <TextBox x:Name="AsyncThreshold" Text="12"/>
+                        <TextBox x:Name="AsyncThreshold" TextChanged="PwmInput_TextChanged" Text="12"/>
                         <TextBlock Text="同期 → 1パルス (Hz)"/>
-                        <TextBox x:Name="OnePulseThreshold" Text="75"/>
+                        <TextBox x:Name="OnePulseThreshold" TextChanged="PwmInput_TextChanged" Text="75"/>
                         <TextBlock Text="ヒステリシス (Hz)"/>
-                        <TextBox x:Name="Hysteresis" Text="1"/>
+                        <TextBox x:Name="Hysteresis" TextChanged="PwmInput_TextChanged" Text="1"/>
                         <TextBlock Text="非同期キャリア周波数 (Hz)"/>
-                        <TextBox x:Name="CarrierFrequency" Text="900"/>
+                        <TextBox x:Name="CarrierFrequency" TextChanged="PwmInput_TextChanged" Text="900"/>
                         <TextBlock Text="同期パルス比 (奇数 3～31)"/>
-                        <TextBox x:Name="PulseRatio" Text="15"/>
+                        <TextBox x:Name="PulseRatio" TextChanged="PwmInput_TextChanged" Text="15"/>
                         <Button Content="検証してエンジンへ適用" Click="ApplyPwm_Click" HorizontalAlignment="Left"/>
                         <TextBlock x:Name="PwmValidation" Text="初期値は汎用仮定値です。実車校正値ではありません。" TextWrapping="Wrap"/>
                         <Border Padding="14" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"><StackPanel Spacing="6"><TextBlock Text="PWMスケジュール周波数プレビュー" FontWeight="SemiBold"/><TextBlock x:Name="PwmPreview" Text="非同期PWM → 同期PWM → 1パルス" FontFamily="Consolas" TextWrapping="Wrap"/></StackPanel></Border>
