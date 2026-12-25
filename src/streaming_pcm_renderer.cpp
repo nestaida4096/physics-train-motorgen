@@ -59,8 +59,6 @@ std::vector<std::array<float, 2>> StreamingPcmRenderer::render(
     const auto ramp_frames = std::max<std::size_t>(1, std::min<std::size_t>(frame_count, sample_rate_hz_ / 200));
     std::vector<std::array<float, 2>> output(frame_count);
     double sum_squares = 0.0;
-    double previous_left = 0.0, previous_right = 0.0;
-    double previous_left_delta = 0.0, previous_right_delta = 0.0;
     diagnostics_ = {};
 
     for (std::size_t i = 0; i < frame_count; ++i) {
