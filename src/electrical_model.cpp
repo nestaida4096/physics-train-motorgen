@@ -58,8 +58,16 @@ ElectricalState ElectricalModel::evaluate(const OperatingPoint& in, double t) co
     const double omega_e = 2.0 * std::numbers::pi * electrical_hz;
     const double omega_sync = omega_e / pole_pairs;
     const double dc = profile_.inverter.dc_link_voltage_v;
-    const double phase_voltage = std::min(m.rated_voltage_v / std::sqrt(3.0),
-                                          dc / (2.0 * std::sqrt(2.0)) * demand);
+    const double rated_phase_voltage = m.rated_voltage_v / std::sqrt(3.0);
+    const double inverter_phase_voltage_limit = dc / (2.0 * std::sqrt(2.0));
+    // Induction motors require V/f control: holding a fixed voltage while the
+    // electrical frequency approaches zero over-fluxes the motor at low speed.
+    // Above base frequency, voltage is limited and field weakening is expected.
+    const double vf_ratio = m.type == MotorType::Induction
+        ? std::clamp(electrical_hz / m.rated_frequency_hz, 0.0, 1.0)
+        : 1.0;
+    const double phase_voltage = std::min(rated_phase_voltage, inverter_phase_voltage_limit) *
+                                 vf_ratio * demand;
 
     double torque = 0.0, current = 0.0, id = 0.0, iq = 0.0, flux = 0.0;
     if (demand > 0.0 && electrical_hz > 1e-5) {
