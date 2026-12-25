@@ -160,7 +160,10 @@ private:
                 inverter.pwm_mode = pwm.mode;
                 inverter.carrier_frequency_hz = std::max(1.0, pwm.carrier_frequency_hz);
                 auto lines = acoustic_.evaluate(electrical_state, profile_.motor, inverter);
-                auto frames = stream_renderer_.render(lines, block_frames);
+                const auto pcm_frames = stream_renderer_.render(lines, block_frames);
+                std::vector<ptm::StereoFrame> frames;
+                frames.reserve(pcm_frames.size());
+                for (const auto& frame : pcm_frames) frames.push_back({frame[0], frame[1]});
                 const auto& pcm = stream_renderer_.diagnostics();
                 while (!stop_.load(std::memory_order_acquire) &&
                        ring_.available_frames() + frames.size() > ring_.capacity_frames())
