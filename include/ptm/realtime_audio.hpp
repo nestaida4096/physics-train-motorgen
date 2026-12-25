@@ -44,6 +44,22 @@ private:
     alignas(64) std::atomic<std::uint64_t> overrun_frames_{0};
 };
 
+class PcmContinuityMonitor {
+public:
+    void process(StereoFrame* frames, std::size_t count) noexcept;
+    [[nodiscard]] double max_sample_jump() const noexcept;
+    [[nodiscard]] double max_delta_jump() const noexcept;
+    [[nodiscard]] std::uint64_t non_finite_samples() const noexcept;
+private:
+    StereoFrame previous_{};
+    double previous_left_delta_{0.0};
+    double previous_right_delta_{0.0};
+    bool has_previous_{false};
+    std::atomic<std::uint64_t> max_sample_jump_scaled_{0};
+    std::atomic<std::uint64_t> max_delta_jump_scaled_{0};
+    std::atomic<std::uint64_t> non_finite_samples_{0};
+};
+
 class RealtimeAudioDevice {
 public:
     explicit RealtimeAudioDevice(SpscAudioRingBuffer& ring, std::uint32_t sample_rate_hz = 48000);
@@ -56,6 +72,9 @@ public:
     [[nodiscard]] bool is_running() const noexcept;
     [[nodiscard]] std::uint64_t callback_count() const noexcept;
     [[nodiscard]] std::uint64_t max_callback_time_ns() const noexcept;
+    [[nodiscard]] double callback_output_max_sample_jump() const noexcept;
+    [[nodiscard]] double callback_output_max_delta_jump() const noexcept;
+    [[nodiscard]] std::uint64_t callback_output_non_finite_samples() const noexcept;
 
 private:
     struct Impl;
