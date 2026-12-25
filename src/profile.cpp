@@ -28,7 +28,7 @@ void validate_profile(const VehicleProfile& p) {
     if (!positive_finite(p.inverter.dc_link_voltage_v) || !positive_finite(p.inverter.carrier_frequency_hz))
         throw std::invalid_argument("inverter voltage/frequency must be finite and positive");
     if (p.motor.pole_pairs <= 0 || !positive_finite(p.motor.rated_power_w) ||
-        !positive_finite(p.motor.rated_voltage_v) || !positive_finite(p.motor.rated_current_a))
+        !positive_finite(p.motor.rated_voltage_v) || !positive_finite(p.motor.rated_frequency_hz) || !positive_finite(p.motor.rated_current_a))
         throw std::invalid_argument("motor ratings and pole pairs must be finite and positive");
     const double parameters[] = {
         p.motor.stator_resistance_ohm, p.motor.rotor_resistance_ohm,
