@@ -13,7 +13,9 @@ int main(int argc, char** argv) {
         std::ifstream in(argv[2]);
         if (!in) throw std::runtime_error("cannot open schedule file");
         const auto j = nlohmann::json::parse(in);
-        const int schema_version = j.value("schema_version", 1);\n        if (schema_version != 1) throw std::runtime_error("unsupported PWM schedule schema_version");\n        ptm::PwmSchedule s;
+        const int schema_version = j.value("schema_version", 1);
+        if (schema_version != 1) throw std::runtime_error("unsupported PWM schedule schema_version");
+        ptm::PwmSchedule s;
         s.asynchronous_to_synchronous_hz = j.at("asynchronous_to_synchronous_hz").get<double>();
         s.synchronous_to_one_pulse_hz = j.at("synchronous_to_one_pulse_hz").get<double>();
         s.hysteresis_hz = j.at("hysteresis_hz").get<double>();
