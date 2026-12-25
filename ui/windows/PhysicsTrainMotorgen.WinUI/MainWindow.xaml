@@ -95,6 +95,7 @@
                         <TextBox x:Name="PulseRatio" Text="15"/>
                         <Button Content="検証してエンジンへ適用" Click="ApplyPwm_Click" HorizontalAlignment="Left"/>
                         <TextBlock x:Name="PwmValidation" Text="初期値は汎用仮定値です。実車校正値ではありません。" TextWrapping="Wrap"/>
+                        <Border Padding="14" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"><StackPanel Spacing="6"><TextBlock Text="PWMスケジュール周波数プレビュー" FontWeight="SemiBold"/><TextBlock x:Name="PwmPreview" Text="非同期PWM → 同期PWM → 1パルス" FontFamily="Consolas" TextWrapping="Wrap"/></StackPanel></Border>
                     </StackPanel>
                 </Grid>
                 <Grid x:Name="ProfilePage" Visibility="Collapsed">
