@@ -401,3 +401,14 @@ Implemented on `feature/phase-3-pcm-wav-realtime`:
 - Extended the Windows CI packaging job to build and include `ptm_native_bridge.dll`, the generic vehicle profile and the editable PWM schedule.
 
 The integration slice passed the Ubuntu and Windows core builds/tests and the Windows WinUI/native-bridge build/package in Actions push run [#358](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51325590051) and PR run [#359](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51325600867), at head `0c5357d8e69e5953a065da3a8a7ba95cdd2dd531`. The first Linux shared-library link attempt exposed missing position-independent code; `CMAKE_POSITION_INDEPENDENT_CODE` was enabled and the subsequent runs passed. A successful compile/package does not prove that the native audio device initializes on every target PC or that audible output is click-free. The generic vehicle profile and PWM thresholds remain development assumptions, not measured train data. Profile edits are saved under `%LOCALAPPDATA%\\PhysicsTrainMotorgen\\profiles` and loaded by the engine at the next application launch. Audio continuity still requires loopback capture and discontinuity analysis. The browser GUI has not yet been removed; removal remains blocked on completing the native UI and confirming parity of the required operator functions.
+
+
+### Phase 3 implementation update — streaming PCM and native GUI (2026-12-25)
+
+- Added a persistent sample-clocked streaming PCM renderer. Source phases persist across 10 ms producer blocks; source activation/deactivation and frequency changes use a short bounded ramp rather than restarting oscillators at every block.
+- Added per-block PCM peak, RMS, maximum sample jump, maximum first-difference jump and non-finite sample counters to the native bridge and WinUI diagnostics.
+- Added a deterministic regression test that checks source persistence across consecutive blocks and checks a block-boundary sample discontinuity bound.
+- Added a textual frequency-range preview to the native PWM editor. The editor continues to validate, apply and persist the JSON schedule; thresholds remain assumed generic values until traceable measured data is available.
+- Disabled the deprecated local HTTP/browser GUI by default. The portable core/CLI and WinUI 3 native desktop target are independent; the old web GUI is available only through an explicit legacy build option.
+
+The PCM diagnostics are producer-side block measurements, not device loopback captures. The real-time sound path still consumes the frequency-domain acoustic model; the new streaming renderer fixes oscillator phase resets and exposes continuity metrics, but does not yet replace the spectral source model with gate-event-derived motor-current ripple.
