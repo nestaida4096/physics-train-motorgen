@@ -84,6 +84,7 @@ VehicleProfile load_profile(const std::filesystem::path& path) {
     p.motor.pole_pairs = motor.at("pole_pairs").get<int>();
     p.motor.rated_power_w = motor.at("rated_power_w").get<double>();
     p.motor.rated_voltage_v = motor.at("rated_voltage_v").get<double>();
+    p.motor.rated_frequency_hz = motor.value("rated_frequency_hz", p.motor.rated_frequency_hz);
     p.motor.stator_resistance_ohm = motor.at("stator_resistance_ohm").get<double>();
     p.motor.rotor_resistance_ohm = motor.value("rotor_resistance_ohm", p.motor.rotor_resistance_ohm);
     p.motor.stator_leakage_inductance_h = motor.value("stator_leakage_inductance_h", p.motor.stator_leakage_inductance_h);
