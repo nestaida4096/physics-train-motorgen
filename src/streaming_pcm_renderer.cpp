@@ -64,7 +64,7 @@ std::vector<std::array<float, 2>> StreamingPcmRenderer::render(
 
     for (std::size_t i = 0; i < frame_count; ++i) {
         const double t = static_cast<double>(i) / sample_rate_hz_;
-        const double blend = std::min(1.0, static_cast<double>(i + 1) / ramp_frames);
+        const double blend = std::min(1.0, static_cast<double>(i + 1) / static_cast<double>(ramp_frames));
         double left = 0.0, right = 0.0;
         for (auto& entry : sources_) {
             auto& s = entry.second;
