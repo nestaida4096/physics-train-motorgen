@@ -158,3 +158,8 @@ quit
 Direct speed= and accel= commands are rejected because speed and acceleration are vehicle-model outputs. A brake-to-power transition requires an intermediate N position; EB remains latched until N resets it. The profile-driven PWM schedule selects asynchronous, synchronous and one-pulse operation from motor electrical frequency. The schedule thresholds remain configurable generic assumptions.
 
 The initial WinUI 3 / Fluent Design shell is under ui/windows/PhysicsTrainMotorgen.WinUI; it remains a disconnected UI prototype. The browser-based ptm_live_gui now uses the same master-controller and vehicle-dynamics model as the console player and reports calculated speed, acceleration and traction force. The dedicated visual PWM schedule editor, WinUI/core integration, audio continuity proof and physical-device validation remain outstanding.
+
+
+## Native desktop application
+
+The supported interactive desktop target is the Windows WinUI 3 application under `ui/windows/PhysicsTrainMotorgen.WinUI`. It hosts the portable C++ simulation and real-time audio engine through `ptm_native_bridge.dll`. The deprecated local HTTP/browser GUI is disabled by default; it can only be built explicitly with `-DPTM_BUILD_LEGACY_WEB_GUI=ON`. Linux remains supported for the portable core and CLI.
