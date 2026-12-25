@@ -27,6 +27,9 @@ internal struct NativeSnapshot
     public double PcmMaxSampleJump;
     public double PcmMaxDeltaJump;
     public ulong PcmNonFiniteSamples;
+    public double CallbackOutputMaxSampleJump;
+    public double CallbackOutputMaxDeltaJump;
+    public ulong CallbackOutputNonFiniteSamples;
     public int PwmMode;
     public int Running;
 }
