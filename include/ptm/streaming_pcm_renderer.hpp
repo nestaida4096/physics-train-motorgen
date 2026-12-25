@@ -42,6 +42,11 @@ private:
     double gain_;
     std::unordered_map<std::string, SourceState> sources_;
     StreamingPcmDiagnostics diagnostics_{};
+    double previous_left_{0.0};
+    double previous_right_{0.0};
+    double previous_left_delta_{0.0};
+    double previous_right_delta_{0.0};
+    bool has_previous_sample_{false};
 };
 
 } // namespace ptm
