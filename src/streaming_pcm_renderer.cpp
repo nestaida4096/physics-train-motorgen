@@ -45,9 +45,10 @@ std::vector<std::array<float, 2>> StreamingPcmRenderer::render(
         const auto base_key = source_key(line);
         const auto occurrence = occurrences[base_key]++;
         auto& state = sources_[base_key + ":" + std::to_string(occurrence)];
-        if (!state.present && state.left_amplitude == 0.0 && state.right_amplitude == 0.0) {
+        if (!state.initialized) {
             state.left_phase_rad = line.left_phase_rad;
             state.right_phase_rad = line.right_phase_rad;
+            state.initialized = true;
         }
         state.target_frequency_hz = line.frequency_hz;
         state.target_frequency_slope_hz_per_second = line.frequency_slope_hz_per_second;
@@ -113,10 +114,14 @@ std::vector<std::array<float, 2>> StreamingPcmRenderer::render(
         if (s.present) {
             s.frequency_hz = s.target_frequency_hz;
             s.frequency_slope_hz_per_second = s.target_frequency_slope_hz_per_second;
+            s.inactive_frames = 0;
             ++it;
-        } else if (s.left_amplitude == 0.0 && s.right_amplitude == 0.0) {
-            it = sources_.erase(it);
-        } else ++it;
+        } else {
+            s.inactive_frames += frame_count;
+            if (s.inactive_frames > static_cast<std::uint64_t>(sample_rate_hz_) * 2ULL)
+                it = sources_.erase(it);
+            else ++it;
+        }
     }
     return output;
 }
