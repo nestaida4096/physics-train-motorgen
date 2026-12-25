@@ -15,6 +15,47 @@
 - リアルタイム音声処理では音声コールバック内のブロッキング処理・動的メモリ確保を避ける。
 - BVE5の実際のMotorNoise仕様を確認し、仕様に適合するデータのみを出力する。
 
+## 最優先の設計原則 — 車両非依存のスイッチングレベルVVVFシミュレーション
+
+本ソフトウェアは、特定車両の音色を再現するサンプルプレイヤーではなく、任意のインバーター・電動機・負荷条件を組み合わせられる汎用シミュレーターとする。特定車両の録音に合わせた個別チューニングより、VVVFの電力変換と電動機の電気・電磁現象を正しく再現することを優先する。
+
+### モデルの優先順位
+
+1. **スイッチングレベルのインバータモデル（最優先）**
+   - 各スイッチ素子のゲート信号とON/OFF状態を時間軸上で明示的に表現する。
+   - PWM比較器、キャリア波形、変調波、サンプリング方式、同期・非同期PWM、パルス数、過変調、1パルスをイベント列として生成する。
+   - 2レベル／3レベル等の回路トポロジー、上下アーム相補制御、デッドタイム、最小パルス幅、素子電圧降下、DCリンク変動を段階的に扱う。
+   - ゲート状態から相電圧・線間電圧を導出し、平均値や予め用意した周波数スペクトルでスイッチング動作を代用しない。
+2. **電動機の時間領域電気モデル**
+   - インバータ出力電圧を入力として、相電流・磁束・トルクを時間積分する。
+   - 誘導電動機の回転子状態・滑り、PMSMのdq電流・逆起電力等を、モーター方式に応じてモデル化する。
+   - 電流リップル、トルクリップル、磁束変化がスイッチングと整合するようにする。
+3. **電磁加振・構造振動・音響への因果的接続**
+   - 電圧・電流・磁束から電磁力とその高調波を導出する。
+   - モーター、駆動装置、台車、車体、室内の応答を連成または段階的な伝達系として扱う。
+   - 音響合成はスイッチングイベントや物理状態から導かれた加振を入力とする。任意のキャリア音を足すだけの近似を最終モデルにしない。
+4. **実測データによる検証**
+   - 公開動画・録音・計測波形は、変調パターンや音響結果の検証資料として使う。
+   - 実測資料が特定車両のものであっても、基本モデルをその車両専用に固定しない。測定値は交換可能な検証データセットとして保持する。
+
+### 汎用性・拡張性の要件
+
+- インバータ回路、スイッチ素子、PWM方式、電動機方式、制御方式、負荷、機械・音響系を独立したモデルとして差し替え可能にする。
+- 「理想スイッチ」「デッドタイムを含むスイッチ」「素子損失を含むスイッチ」等、精度と計算負荷を選べるモデル階層を設ける。
+- スイッチングイベント列、相電圧、相電流、磁束、トルクを時系列で記録・可視化・エクスポートできる。
+- ソルバーの時間刻みはキャリア周期・最小パルス幅・電動機電気時定数に対して十分な分解能を持つよう設定し、時間刻み依存性を収束試験で確認する。
+- リアルタイム再生のために物理モデルを不当に粗くしない。オフライン高精度モードを基準とし、リアルタイムモードは検証済みの近似・高速化として実装する。
+- 計算負荷が高い場合は、イベント駆動・適応時間刻み・並列化・事前計算を検討する。単にPWMを平均化して忠実度を失う方法を既定の解決策にしない。
+
+### 受け入れ基準
+
+- PWM各方式で、期待するゲートON/OFFパターン、デッドタイム、相電圧・線間電圧が独立したテストで確認できる。
+- 低速・高速、軽負荷・重負荷、変調率境界、方式切替境界で、パルス欠落・短絡状態・不連続な指令が発生しないことを確認する。
+- 電動機の電流・磁束・トルク応答が、独立した解析解または信頼できる参照モデルと比較される。
+- 時間刻みを細かくしたときの結果の収束性を測定し、数値誤差とモデル誤差を分離する。
+- 音声波形のスペクトルに、スイッチング・電動機・機械系から説明できない任意の成分を加えない。
+- 車両固有の測定値がなくても、汎用パラメータを設定してシミュレーションを実行できる。
+
 ## Phase 1 — 基盤・VVVF電気モデル
 
 ### 目的
@@ -225,3 +266,153 @@ The Stage 2 outputs are:
 - Windows artifact: [physics-train-motorgen-windows-x86_64](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51272603214/artifacts/17637301100)
 
 Phase 2 (Stages 1 and 2) is accepted within its documented frequency-domain scope. It does not claim measured-vehicle calibration, diffuse/high-order cabin reverberation, broadband SPL, or time-domain audio rendering. Phase 3 remains responsible for PCM/WAV and real-time playback.
+
+
+## Phase 3 progress (started 2026-12-23)
+
+Branch: `feature/phase-3-pcm-wav-realtime`
+Tracking: [Issue #4](https://github.com/nestaida4096/physics-train-motorgen/issues/4)
+Draft PR: [#5](https://github.com/nestaida4096/physics-train-motorgen/pull/5)
+
+### Stage 1 — offline PCM/WAV: accepted
+
+Implemented deterministic stereo additive synthesis from Phase 2 cabin spectral lines, RIFF/WAVE PCM writing for 16-/24-bit integer formats, 48 kHz/24-bit/stereo defaults, gain and peak protection, fade-in/out, clipping diagnostics, and the `ptm_render_wav` CLI. Regression tests cover deterministic samples, channel separation, WAV headers and sizes, both bit depths, fades, clipping and invalid input.
+
+Acceptance evidence: push run [#51274498014](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51274498014) and PR run [#51274505488](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51274505488) both passed on Ubuntu and Windows. Configure, Build, Test, platform-specific smoke checks and artifact uploads passed.
+
+Artifacts:
+- [Linux build and WAV sample](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51274498014/artifacts/17638410937)
+- [Windows build and WAV sample](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51274498014/artifacts/17638085933)
+
+### Stage 2 — real-time playback: in progress
+
+Implement a fixed-capacity SPSC ring buffer and a device callback whose path does not allocate, block, log or acquire locks. Integrate a cross-platform device backend, expose underrun/overrun counters and safe shutdown, and validate the backend-independent streaming path in CI. Hosted CI has no guaranteed physical audio device, so actual speaker playback must remain a manual validation item.
+
+Phase 3 remains in progress until Stage 2 tests, platform builds and documented device validation limits are complete.
+
+
+### Stage 2 software acceptance record (2026-12-23)
+
+The real-time software path passed on both Ubuntu and Windows in push run [#51276165741](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51276165741) and PR run [#51276169787](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51276169787). Configure, Build, Test, platform CLI smoke checks and artifact publication succeeded.
+
+Implemented:
+- Miniaudio 0.11.22 native device abstraction (WASAPI on Windows and available native backends on Linux).
+- Fixed-capacity SPSC ring buffer with lock-free 64-bit atomics, wraparound handling and zero-fill on underrun.
+- Callback path performs bounded frame copies/zero-fill, with no application-level allocation, blocking, logging or mutex acquisition.
+- Underrun/overrun counters, callback count and maximum callback-duration diagnostics.
+- Producer-side same-timeline crossfade helper for click-suppressed state/block transitions.
+- `ptm_realtime_play` finite-render playback CLI; CI checks its help path because hosted runners do not guarantee an audio device.
+- Concurrent SPSC, ordering, wraparound, overrun/underrun and crossfade tests.
+
+Artifacts:
+- [Windows x86_64](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51276169787/artifacts/17638926713)
+- [Linux x86_64](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51276169787/artifacts/17638373463)
+
+**Phase 3 is not yet declared complete.** Physical playback, device selection, audible quality and measured latency still require manual testing on real Windows/Linux audio devices. The current CLI plays a finite pre-rendered operating point; an interactive live driving/control surface and long-duration physical-device stress validation remain future work.
+
+## Phase 3 scope revision — train control, automatic PWM, native UI and audio continuity (2026-12-23)
+
+The Phase 3 live-control scope is expanded. The browser-based `ptm_live_gui` is a temporary implementation and is to be replaced; it is not the target application architecture.
+
+### Stage 3 — master controller and vehicle motion
+
+- Replace direct speed/acceleration/notch-percentage input as the primary interaction with a master-controller position model: `EB`, `B8` through `B1`, `N`, and `P1` through `P5`.
+- Model traction and electric-braking commands separately from vehicle speed. Speed and acceleration are outcomes of the vehicle dynamics model, not values directly set by the master controller.
+- Define per-vehicle notch characteristics, traction/braking limits, mass, resistance and control response in profile data.
+- Define safe transitions and interlocks between emergency braking, service braking, neutral and power positions.
+- Add deterministic tests for all 15 controller positions, direction/sign conventions, zero-speed behavior, and transitions.
+
+### Stage 4 — speed-dependent PWM schedule and authoring tool
+
+- Add a profile-driven PWM schedule mapping motor electrical frequency / vehicle operating state to asynchronous PWM, synchronous PWM, reduced pulse counts and one-pulse operation where appropriate.
+- Keep transition thresholds, hysteresis, carrier frequency, pulse ratio and modulation limits as editable data; do not claim a particular real train's schedule without traceable vehicle data.
+- Implement a PWM control-data authoring tool to edit, validate, visualize and save/load schedules as versioned JSON.
+- Validate schedule coverage, monotonic ranges, invalid overlaps, hysteresis consistency and continuity at mode transitions.
+- Include preview/export of schedule diagnostics and compare generated operating points across speed ramps.
+
+### Stage 5 — replace browser GUI with native Windows UI
+
+- Remove the local HTTP server/browser GUI from the target application.
+- Build a Windows-native UI using WinUI 3 / Windows App SDK and Fluent Design conventions.
+- Expose master-controller operation, speed/acceleration instrumentation, PWM schedule editor, profile management, playback and diagnostics.
+- Keep simulation/audio core independent of the UI. Preserve a portable core and CLI for Linux/headless CI; Windows-native UI is built and validated on Windows CI.
+- Do not add a web server as a hidden dependency of the desktop UI.
+
+### Stage 6 — fundamental real-time audio continuity redesign
+
+- Treat persistent audible clicks/crackles as an unresolved quality defect; zero underrun counters alone do not prove waveform continuity.
+- Instrument discontinuity at source synthesis, block boundaries, ring-buffer producer/consumer, callback output and device format conversion.
+- Compare captured loopback PCM with offline reference PCM and report sample jumps, derivative jumps, spectral transients, underruns, overruns and callback deadline misses.
+- Replace block-reconstructed spectral oscillators with persistent sample-clocked oscillator/source state and smooth parameter trajectories where diagnostics identify block-boundary discontinuities.
+- Evaluate band-limited PWM/harmonic synthesis and oversampling / anti-alias filtering where needed.
+- Ensure source activation/deactivation, mode changes and phase/frequency updates are continuous; use crossfades only as a final transition treatment, not as the primary correctness mechanism.
+- Add deterministic regression tests for long ramps, abrupt controller changes, source birth/death, mode transitions and block-size variation.
+
+### Revised Phase 3 acceptance
+
+Phase 3 is not complete until:
+- All master-controller positions drive the vehicle model correctly.
+- PWM mode selection follows editable speed/frequency schedules and transition rules.
+- PWM data can be authored, validated, saved and reloaded.
+- The browser-server GUI has been replaced by the native Windows UI target.
+- Audio continuity diagnostics demonstrate no unexplained periodic discontinuities in captured output; physical-device playback remains a separately documented manual check.
+- Windows/Linux core CI passes, and Windows UI CI builds and runs smoke tests.
+- The known limitations and whether parameters are measured or assumed are documented.
+
+
+### Stage 3 implementation progress (2026-12-23)
+
+Implemented on feature/phase-3-pcm-wav-realtime:
+- Added vehicle mass, rotating-mass allowance, motor count, drive efficiency, traction/braking force limits and Davis resistance coefficients to the profile model, JSON loader/runtime validation and JSON Schema.
+- Added a deterministic longitudinal force-balance integrator. Master-controller traction is limited by the rated-torque / constant-power envelope, gear ratio, motor count, drive efficiency, maximum tractive force and a generic adhesion ceiling. Service braking separates estimated electric-braking force from the mechanical residual; EB uses its emergency-brake force limit.
+- Connected ptm_live_play to the vehicle integrator. The live operator now changes only the master-controller position; speed and acceleration are derived outputs. Direct speed= and accel= commands are rejected.
+- Added regression coverage for traction from rest, neutral coast, service/emergency braking, standstill clamping, invalid time steps and deterministic integration.
+- Added Stage 3 reference documentation at docs/PHASE3_STAGE3_VEHICLE_DYNAMICS.md.
+
+The generic vehicle parameters are assumed development values, not measured vehicle data. This is a single-body longitudinal model; consist/coupler dynamics, grade and curve resistance, wheel-slip control, brake build-up delay, pneumatic propagation, regenerative power limits and thermal effects remain out of scope. The Stage 3 code still requires Windows/Linux CI confirmation before acceptance.
+
+### Phase 3 status review after CI #327 (2026-12-23)
+
+CI #327 passed on the PR branch: WinUI build, Windows C++ build/tests/smoke test, and Ubuntu C++ build/tests/Linux smoke checks all succeeded. Stage 3 vehicle-dynamics and master-controller changes are therefore accepted at the software-CI level; this does not establish calibration against a real vehicle.
+
+The WinUI CI job previously compiled the application but did not publish it. The workflow now validates the expected executable and runtime files, writes deployment notes, packages the complete Release output directory into `physics-train-motorgen-winui-windows-x64.zip`, and uploads that archive as a 30-day Actions artifact. The app remains unpackaged and requires a compatible Microsoft Windows App Runtime 1.6 installation on the target PC.
+
+Current Phase 3 status:
+- Stage 1 — offline PCM/WAV: implemented and CI-accepted.
+- Stage 2 — real-time playback software path: CI-accepted; physical-device playback, latency and audible quality still require manual validation.
+- Stage 3 — master controller and longitudinal vehicle dynamics: implemented and CI-accepted by #327; generic parameters remain assumptions, not measured train data.
+- Stage 4 — automatic profile-driven PWM selection and JSON validation exist; visual authoring/editor, preview and full transition validation remain incomplete.
+- Stage 5 — WinUI 3 shell builds, but it is not yet connected to the simulation/audio core; the browser GUI remains and has not been removed. Native UI replacement is incomplete.
+- Stage 6 — audio continuity redesign and loopback PCM discontinuity proof remain incomplete.
+
+**Phase 3 remains in progress.** The new WinUI archive publication must pass a subsequent Actions run before it can be considered a verified downloadable artifact. Real-device playback and the outstanding Stage 4–6 acceptance items remain blockers.
+
+
+### Native WinUI engine integration — first implementation slice (2026-12-23)
+
+Implemented on `feature/phase-3-pcm-wav-realtime`:
+
+- Added `ptm_native_bridge`, a C ABI shared library that hosts the existing C++ vehicle dynamics, electrical model, acoustic model, PCM renderer and Miniaudio real-time output device.
+- Added a background producer thread that advances the vehicle model in 10 ms blocks and feeds the existing SPSC audio ring buffer. The device callback remains isolated from model work.
+- Connected all 15 master-controller positions in WinUI to the native control state, including the existing EB latch and brake-to-power neutral interlock.
+- Replaced the placeholder PWM page with editable thresholds, hysteresis, asynchronous carrier frequency and synchronous pulse ratio. The values are validated by the core schedule validator, applied to the running engine and saved to `profiles/ui-pwm-schedule.json`.
+- Replaced the placeholder vehicle-profile page with profile metadata and editable mass, wheel diameter, gear ratio and motor count. Saved values are validated locally and written to the profile JSON; they are loaded into the engine on the next application launch.
+- Replaced the placeholder audio page with live device state, callback count/max duration and ring-buffer underrun/overrun counters.
+- Extended the Windows CI packaging job to build and include `ptm_native_bridge.dll`, the generic vehicle profile and the editable PWM schedule.
+
+The integration slice passed the Ubuntu and Windows core builds/tests and the Windows WinUI/native-bridge build/package in Actions push run [#358](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51325590051) and PR run [#359](https://github.com/nestaida4096/physics-train-motorgen/actions/runs/51325600867), at head `0c5357d8e69e5953a065da3a8a7ba95cdd2dd531`. The first Linux shared-library link attempt exposed missing position-independent code; `CMAKE_POSITION_INDEPENDENT_CODE` was enabled and the subsequent runs passed. A successful compile/package does not prove that the native audio device initializes on every target PC or that audible output is click-free. The generic vehicle profile and PWM thresholds remain development assumptions, not measured train data. Profile edits are saved under `%LOCALAPPDATA%\\PhysicsTrainMotorgen\\profiles` and loaded by the engine at the next application launch. Audio continuity still requires loopback capture and discontinuity analysis. The browser GUI has not yet been removed; removal remains blocked on completing the native UI and confirming parity of the required operator functions.
+
+
+### Phase 3 implementation update — streaming PCM and native GUI (2026-12-25)
+
+- Added a persistent sample-clocked streaming PCM renderer. Source phases persist across 10 ms producer blocks; source activation/deactivation and frequency changes use a short bounded ramp rather than restarting oscillators at every block.
+- Added per-block PCM peak, RMS, maximum sample jump, maximum first-difference jump and non-finite sample counters to the native bridge and WinUI diagnostics.
+- Added a deterministic regression test that checks source persistence across consecutive blocks and checks a block-boundary sample discontinuity bound.
+- Added a textual frequency-range preview to the native PWM editor. The editor continues to validate, apply and persist the JSON schedule; thresholds remain assumed generic values until traceable measured data is available.
+- Disabled the deprecated local HTTP/browser GUI by default. The portable core/CLI and WinUI 3 native desktop target are independent; the old web GUI is available only through an explicit legacy build option.
+
+The PCM diagnostics are producer-side block measurements, not device loopback captures. The real-time sound path still consumes the frequency-domain acoustic model; the new streaming renderer fixes oscillator phase resets and exposes continuity metrics, but does not yet replace the spectral source model with gate-event-derived motor-current ripple.
+
+- Follow-up integration correction: the native bridge now converts streaming PCM frames to the existing ring-buffer frame type before enqueueing; the first CI attempt caught this compile-time mismatch. A fresh full CI run is still required.
+
+- Added callback-output PCM monitoring after the SPSC ring read: maximum sample jump, maximum first-difference jump and non-finite sample count. Non-finite frames are zeroed before returning from the device callback; monitoring uses lock-free counters and no logging or allocation.

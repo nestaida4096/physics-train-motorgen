@@ -2,7 +2,17 @@
   "name": "Generic 2-level induction motor (assumed test profile; not measured vehicle data)",
   "vehicle": {
     "wheel_diameter_m": 0.86,
-    "gear_ratio": 6
+    "gear_ratio": 6,
+    "mass_kg": 200000,
+    "rotating_mass_factor": 1.06,
+    "motor_count": 4,
+    "drive_efficiency": 0.92,
+    "max_tractive_force_n": 180000,
+    "max_service_brake_force_n": 160000,
+    "max_emergency_brake_force_n": 260000,
+    "davis_a_n": 2500,
+    "davis_b_n_per_mps": 80,
+    "davis_c_n_per_mps2": 12
   },
   "inverter": {
     "levels": 2,

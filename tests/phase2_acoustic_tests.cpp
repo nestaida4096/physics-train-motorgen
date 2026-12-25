@@ -81,6 +81,23 @@ int main() {
         catch (const std::invalid_argument&) { rejected = true; }
         require(rejected, "transfer frequencies must be strictly increasing");
 
+        const auto has_label = [](const auto& spectrum, const std::string& label) {
+            return std::any_of(spectrum.begin(), spectrum.end(),
+                [&](const auto& line) { return line.source_label == label; });
+        };
+        require(has_label(lines, "pwm-carrier-1"), "asynchronous PWM exposes carrier spectral line");
+        auto sinusoidal_inverter = profile.inverter;
+        sinusoidal_inverter.pwm_mode = ptm::PwmMode::Sinusoidal;
+        const auto sinusoidal_lines = acoustic.evaluate(electrical, profile.motor, sinusoidal_inverter);
+        require(!has_label(sinusoidal_lines, "pwm-carrier-1"),
+                "sinusoidal averaged mode suppresses switching carrier lines");
+        auto one_pulse_inverter = profile.inverter;
+        one_pulse_inverter.pwm_mode = ptm::PwmMode::OnePulse;
+        const auto one_pulse_lines = acoustic.evaluate(electrical, profile.motor, one_pulse_inverter);
+        require(has_label(one_pulse_lines, "one-pulse-5th") &&
+                !has_label(one_pulse_lines, "pwm-carrier-1"),
+                "one-pulse mode emits low-order harmonics without carrier family");
+
         const auto repeat = acoustic.evaluate(electrical, profile.motor, profile.inverter);
         require(repeat.size() == lines.size(), "deterministic source count");
         for (std::size_t i = 0; i < lines.size(); ++i)

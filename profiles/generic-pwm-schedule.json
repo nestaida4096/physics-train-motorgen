@@ -1,0 +1,9 @@
+{
+  "description": "Generic starter PWM schedule for development and tests; not calibrated to a real vehicle.",
+  "asynchronous_to_synchronous_hz": 12,
+  "synchronous_to_one_pulse_hz": 75,
+  "hysteresis_hz": 1,
+  "asynchronous_carrier_hz": 900,
+  "synchronous_pulse_ratio": 15,
+  "schema_version": 1
+}

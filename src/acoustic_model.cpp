@@ -179,18 +179,31 @@ std::vector<CabinSpectralLine> AcousticModel::evaluate(
         add(static_cast<double>(config_.rotor_bar_count) * shaft_hz,
             base_force_n * config_.slot_pass_ratio * 0.7, AcousticSourceKind::Electromagnetic, "rotor-bar-pass");
     }
-    for (int carrier_order : config_.pwm_carrier_orders) {
-        const double carrier = inverter.carrier_frequency_hz * static_cast<double>(carrier_order);
-        const double decay = std::pow(config_.pwm_harmonic_decay, static_cast<double>(carrier_order - 1));
-        add(carrier, base_force_n * config_.pwm_force_ratio * decay,
-            AcousticSourceKind::Electromagnetic, "pwm-carrier-" + std::to_string(carrier_order));
-        for (int sideband : config_.electromagnetic_force_orders) {
-            const double offset = static_cast<double>(sideband) * fe;
-            add(carrier - offset, base_force_n * config_.pwm_force_ratio * decay /
-                static_cast<double>(sideband + 1), AcousticSourceKind::Electromagnetic, "pwm-lower-sideband");
-            add(carrier + offset, base_force_n * config_.pwm_force_ratio * decay /
-                static_cast<double>(sideband + 1), AcousticSourceKind::Electromagnetic, "pwm-upper-sideband");
+    // Switching-related acoustic lines depend on the inverter modulation strategy.
+    // These are a compact spectral approximation, not a transistor-level PWM simulation.
+    if (inverter.pwm_mode == PwmMode::Asynchronous ||
+        inverter.pwm_mode == PwmMode::Synchronous ||
+        inverter.pwm_mode == PwmMode::Overmodulation) {
+        const double mode_gain = inverter.pwm_mode == PwmMode::Overmodulation ? 0.65 : 1.0;
+        for (int carrier_order : config_.pwm_carrier_orders) {
+            const double carrier = inverter.carrier_frequency_hz * static_cast<double>(carrier_order);
+            const double decay = std::pow(config_.pwm_harmonic_decay, static_cast<double>(carrier_order - 1));
+            add(carrier, base_force_n * config_.pwm_force_ratio * decay * mode_gain,
+                AcousticSourceKind::Electromagnetic, "pwm-carrier-" + std::to_string(carrier_order));
+            for (int sideband : config_.electromagnetic_force_orders) {
+                const double offset = static_cast<double>(sideband) * fe;
+                add(carrier - offset, base_force_n * config_.pwm_force_ratio * decay * mode_gain /
+                    static_cast<double>(sideband + 1), AcousticSourceKind::Electromagnetic, "pwm-lower-sideband");
+                add(carrier + offset, base_force_n * config_.pwm_force_ratio * decay * mode_gain /
+                    static_cast<double>(sideband + 1), AcousticSourceKind::Electromagnetic, "pwm-upper-sideband");
+            }
         }
+    }
+    if (inverter.pwm_mode == PwmMode::OnePulse) {
+        add(5.0 * fe, base_force_n * config_.pwm_force_ratio * 0.20,
+            AcousticSourceKind::Electromagnetic, "one-pulse-5th");
+        add(7.0 * fe, base_force_n * config_.pwm_force_ratio * 0.12,
+            AcousticSourceKind::Electromagnetic, "one-pulse-7th");
     }
     add(shaft_hz * static_cast<double>(config_.gear_mesh_teeth),
         base_force_n * config_.gear_mesh_force_ratio, AcousticSourceKind::GearMesh, "gear-mesh");
