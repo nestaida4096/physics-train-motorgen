@@ -93,6 +93,8 @@ public sealed partial class MainWindow : Window
         if (!File.Exists(_schedulePath)) return;
         using var doc = JsonDocument.Parse(File.ReadAllText(_schedulePath));
         var root = doc.RootElement;
+        var schemaVersion = root.TryGetProperty("schema_version", out var version) ? version.GetInt32() : 1;
+        if (schemaVersion != 1) throw new InvalidDataException($"Unsupported PWM schedule schema_version: {schemaVersion}");
         AsyncThreshold.Text = root.GetProperty("asynchronous_to_synchronous_hz").GetDouble().ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
         OnePulseThreshold.Text = root.GetProperty("synchronous_to_one_pulse_hz").GetDouble().ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
         Hysteresis.Text = root.GetProperty("hysteresis_hz").GetDouble().ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
@@ -102,7 +104,9 @@ public sealed partial class MainWindow : Window
     }
 
 
-    private void PwmInput_TextChanged(object sender, TextChangedEventArgs e) => UpdatePwmPreview();\n\n    private void UpdatePwmPreview()
+    private void PwmInput_TextChanged(object sender, TextChangedEventArgs e) => UpdatePwmPreview();
+
+    private void UpdatePwmPreview()
     {
         if (!double.TryParse(AsyncThreshold.Text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var a) ||
             !double.TryParse(OnePulseThreshold.Text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var b) ||
