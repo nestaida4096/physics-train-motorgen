@@ -3,6 +3,7 @@
 #include "ptm/live_control.hpp"
 #include "ptm/pwm_schedule.hpp"
 #include "ptm/pcm_renderer.hpp"
+#include "ptm/streaming_pcm_renderer.hpp"
 #include "ptm/profile.hpp"
 #include "ptm/realtime_audio.hpp"
 #include "ptm/vehicle_dynamics.hpp"
@@ -48,6 +49,12 @@ struct Snapshot {
     std::uint64_t callback_max_ns{};
     std::uint64_t underrun_frames{};
     std::uint64_t overrun_frames{};
+    double flux_wb{};
+    double pcm_peak{};
+    double pcm_rms{};
+    double pcm_max_sample_jump{};
+    double pcm_max_delta_jump{};
+    std::uint64_t pcm_non_finite_samples{};
     int pwm_mode{};
     int running{};
 };
@@ -63,61 +70,11 @@ int mode_number(ptm::PwmMode mode) {
     return 0;
 }
 
-void inherit_phases(std::vector<ptm::CabinSpectralLine>& next,
-                    const std::vector<ptm::CabinSpectralLine>& previous) {
-    std::vector<bool> used(previous.size(), false);
-    for (auto& line : next) {
-        for (std::size_t i = 0; i < previous.size(); ++i) {
-            if (!used[i] && line.source_kind == previous[i].source_kind &&
-                line.source_label == previous[i].source_label) {
-                line.left_phase_rad = previous[i].left_phase_rad;
-                line.right_phase_rad = previous[i].right_phase_rad;
-                used[i] = true;
-                break;
-            }
-        }
-    }
-}
-
-void advance_phases(std::vector<ptm::CabinSpectralLine>& lines) {
-    for (auto& line : lines) {
-        const double advance = 2.0 * std::numbers::pi * line.frequency_hz * block_seconds;
-        line.left_phase_rad = std::remainder(line.left_phase_rad + advance, 2.0 * std::numbers::pi);
-        line.right_phase_rad = std::remainder(line.right_phase_rad + advance, 2.0 * std::numbers::pi);
-    }
-}
-
-std::vector<ptm::StereoFrame> render_frames(const std::vector<ptm::CabinSpectralLine>& lines) {
-    // Neutral at standstill (and very-low-speed coast) legitimately produces no
-    // acoustic sources. Treat that as a silent block; the PCM renderer's offline
-    // API rejects empty spectra, but the live producer must keep running so a
-    // later P1-P5 command can start vehicle motion and sound.
-    if (lines.empty()) return std::vector<ptm::StereoFrame>(block_frames);
-
-    ptm::PcmRenderConfig config;
-    config.sample_rate_hz = sample_rate;
-    config.duration_seconds = block_seconds;
-    config.fade_in_seconds = 0.0;
-    config.fade_out_seconds = 0.0;
-    config.bits_per_sample = 16;
-    config.gain = 0.05;
-    const auto pcm = ptm::render_stereo_pcm(lines, config);
-    std::vector<ptm::StereoFrame> frames(block_frames);
-    constexpr float scale = 1.0F / 32767.0F;
-    for (std::size_t i = 0; i < block_frames; ++i) {
-        frames[i] = {
-            static_cast<float>(pcm.interleaved_samples[i * 2]) * scale,
-            static_cast<float>(pcm.interleaved_samples[i * 2 + 1]) * scale
-        };
-    }
-    return frames;
-}
-
 class Engine {
 public:
     explicit Engine(const char* profile_path)
         : profile_(ptm::load_profile(profile_path)),
-          electrical_(profile_), dynamics_(profile_), ring_(32768), device_(ring_) {
+          electrical_(profile_), dynamics_(profile_), stream_renderer_(sample_rate, 0.05), ring_(32768), device_(ring_) {
         ptm::validate_profile(profile_);
         control_.master_position = "N";
         snapshot_.carrier_frequency_hz = profile_.inverter.carrier_frequency_hz;
@@ -177,7 +134,6 @@ public:
 private:
     void run() noexcept {
         auto next_tick = std::chrono::steady_clock::now();
-        std::vector<ptm::CabinSpectralLine> previous_lines;
         double timeline = 0.0;
         while (!stop_.load(std::memory_order_acquire)) {
             next_tick += std::chrono::milliseconds(10);
@@ -204,15 +160,13 @@ private:
                 inverter.pwm_mode = pwm.mode;
                 inverter.carrier_frequency_hz = std::max(1.0, pwm.carrier_frequency_hz);
                 auto lines = acoustic_.evaluate(electrical_state, profile_.motor, inverter);
-                inherit_phases(lines, previous_lines);
-                auto frames = render_frames(lines);
+                auto frames = stream_renderer_.render(lines, block_frames);
+                const auto& pcm = stream_renderer_.diagnostics();
                 while (!stop_.load(std::memory_order_acquire) &&
                        ring_.available_frames() + frames.size() > ring_.capacity_frames())
                     std::this_thread::sleep_for(std::chrono::milliseconds(1));
                 if (stop_.load(std::memory_order_acquire)) break;
                 (void)ring_.write(frames.data(), frames.size());
-                advance_phases(lines);
-                previous_lines = std::move(lines);
                 pwm_mode_ = pwm.mode;
                 timeline += block_seconds;
                 {
@@ -227,6 +181,12 @@ private:
                     snapshot_.electrical_frequency_hz = electrical_state.electrical_frequency_hz;
                     snapshot_.torque_nm = electrical_state.estimated_torque_nm;
                     snapshot_.current_a = electrical_state.estimated_current_rms_a;
+                    snapshot_.flux_wb = electrical_state.stator_flux_wb;
+                    snapshot_.pcm_peak = pcm.peak;
+                    snapshot_.pcm_rms = pcm.rms;
+                    snapshot_.pcm_max_sample_jump = pcm.max_sample_jump;
+                    snapshot_.pcm_max_delta_jump = pcm.max_delta_jump;
+                    snapshot_.pcm_non_finite_samples = pcm.non_finite_samples;
                     snapshot_.carrier_frequency_hz = pwm.carrier_frequency_hz;
                     snapshot_.pwm_mode = mode_number(pwm.mode);
                 }
@@ -242,6 +202,7 @@ private:
     ptm::ElectricalModel electrical_;
     ptm::AcousticModel acoustic_;
     ptm::VehicleDynamics dynamics_;
+    ptm::StreamingPcmRenderer stream_renderer_;
     ptm::SpscAudioRingBuffer ring_;
     ptm::RealtimeAudioDevice device_;
     mutable std::mutex mutex_;
