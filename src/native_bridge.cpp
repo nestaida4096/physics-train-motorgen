@@ -55,6 +55,9 @@ struct Snapshot {
     double pcm_max_sample_jump{};
     double pcm_max_delta_jump{};
     std::uint64_t pcm_non_finite_samples{};
+    double callback_output_max_sample_jump{};
+    double callback_output_max_delta_jump{};
+    std::uint64_t callback_output_non_finite_samples{};
     int pwm_mode{};
     int running{};
 };
@@ -127,6 +130,9 @@ public:
         out.callback_max_ns = device_.max_callback_time_ns();
         out.underrun_frames = ring_.underrun_frames();
         out.overrun_frames = ring_.overrun_frames();
+        out.callback_output_max_sample_jump = device_.callback_output_max_sample_jump();
+        out.callback_output_max_delta_jump = device_.callback_output_max_delta_jump();
+        out.callback_output_non_finite_samples = device_.callback_output_non_finite_samples();
         out.running = device_.is_running() ? 1 : 0;
         return out;
     }
