@@ -98,6 +98,21 @@ public sealed partial class MainWindow : Window
         Hysteresis.Text = root.GetProperty("hysteresis_hz").GetDouble().ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
         CarrierFrequency.Text = root.GetProperty("asynchronous_carrier_hz").GetDouble().ToString("F1", System.Globalization.CultureInfo.InvariantCulture);
         PulseRatio.Text = root.GetProperty("synchronous_pulse_ratio").GetInt32().ToString(System.Globalization.CultureInfo.InvariantCulture);
+        UpdatePwmPreview();
+    }
+
+
+    private void UpdatePwmPreview()
+    {
+        if (!double.TryParse(AsyncThreshold.Text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var a) ||
+            !double.TryParse(OnePulseThreshold.Text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var b) ||
+            !double.TryParse(Hysteresis.Text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var h) ||
+            !double.TryParse(CarrierFrequency.Text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var carrier) ||
+            !int.TryParse(PulseRatio.Text, out var ratio))
+        { PwmPreview.Text = "入力値を数値として読み取れません。"; return; }
+        PwmPreview.Text = $"0 ── 非同期PWM ({carrier:F0} Hz) ── {a:F1} Hz\n" +
+            $"     同期PWM (パルス比 {ratio}) ── {b:F1} Hz\n" +
+            $"     1パルスPWM\n切替ヒステリシス: ±{h:F1} Hz";
     }
 
     private void ApplyCurrentPwmSchedule()
@@ -201,6 +216,7 @@ public sealed partial class MainWindow : Window
                 provenance = "generic development assumption; not measured vehicle data"
             }, new JsonSerializerOptions { WriteIndented = true });
             File.WriteAllText(_schedulePath, scheduleJson);
+            UpdatePwmPreview();
             PwmValidation.Text = "検証成功。エンジンへ適用し、JSONへ保存しました。";
             StatusBar.Severity = InfoBarSeverity.Success;
             StatusBar.Message = "PWMスケジュールを更新しました。";
