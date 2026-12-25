@@ -8,7 +8,7 @@ enum class PwmMode { Sinusoidal, Asynchronous, Synchronous, Overmodulation, OneP
 struct OperatingPoint { double vehicle_speed_mps{0}; double acceleration_mps2{0}; double notch{0}; OperatingMode mode{OperatingMode::Coast}; };
 struct InverterConfig { int levels{2}; double dc_link_voltage_v{1500}; double carrier_frequency_hz{900}; PwmMode pwm_mode{PwmMode::Asynchronous}; };
 struct MotorConfig {
- MotorType type{MotorType::Induction}; int pole_pairs{2}; double rated_power_w{180000}; double rated_voltage_v{1100};
+ MotorType type{MotorType::Induction}; int pole_pairs{2}; double rated_power_w{180000}; double rated_voltage_v{1100}; double rated_frequency_hz{50.0};
  double stator_resistance_ohm{0.08}; double rotor_resistance_ohm{0.06};
  double stator_leakage_inductance_h{0.00035}; double rotor_leakage_inductance_h{0.00035};
  double magnetizing_inductance_h{0.012}; double d_axis_inductance_h{0.004}; double q_axis_inductance_h{0.004};
