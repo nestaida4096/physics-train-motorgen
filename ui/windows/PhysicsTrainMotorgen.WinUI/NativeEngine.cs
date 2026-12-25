@@ -21,6 +21,12 @@ internal struct NativeSnapshot
     public ulong CallbackMaxNs;
     public ulong UnderrunFrames;
     public ulong OverrunFrames;
+    public double FluxWb;
+    public double PcmPeak;
+    public double PcmRms;
+    public double PcmMaxSampleJump;
+    public double PcmMaxDeltaJump;
+    public ulong PcmNonFiniteSamples;
     public int PwmMode;
     public int Running;
 }
