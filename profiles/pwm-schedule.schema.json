@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nestaida4096/physics-train-motorgen/profiles/pwm-schedule.schema.json",
+  "title": "Physics Train Motorgen PWM Schedule",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "asynchronous_to_synchronous_hz",
+    "synchronous_to_one_pulse_hz",
+    "hysteresis_hz",
+    "asynchronous_carrier_hz",
+    "synchronous_pulse_ratio"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "asynchronous_to_synchronous_hz": { "type": "number", "exclusiveMinimum": 0 },
+    "synchronous_to_one_pulse_hz": { "type": "number", "exclusiveMinimum": 0 },
+    "hysteresis_hz": { "type": "number", "minimum": 0 },
+    "asynchronous_carrier_hz": { "type": "number", "minimum": 300, "maximum": 12000 },
+    "synchronous_pulse_ratio": {
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 31,
+      "not": { "multipleOf": 2 }
+    },
+    "provenance": { "type": "string" },
+    "description": { "type": "string" }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "properties": {
+        "synchronous_to_one_pulse_hz": {
+          "exclusiveMinimum": { "$data": "1/asynchronous_to_synchronous_hz" }
+        }
+      }
+    }
+  ]
+}
