@@ -414,3 +414,5 @@ The integration slice passed the Ubuntu and Windows core builds/tests and the Wi
 The PCM diagnostics are producer-side block measurements, not device loopback captures. The real-time sound path still consumes the frequency-domain acoustic model; the new streaming renderer fixes oscillator phase resets and exposes continuity metrics, but does not yet replace the spectral source model with gate-event-derived motor-current ripple.
 
 - Follow-up integration correction: the native bridge now converts streaming PCM frames to the existing ring-buffer frame type before enqueueing; the first CI attempt caught this compile-time mismatch. A fresh full CI run is still required.
+
+- Added callback-output PCM monitoring after the SPSC ring read: maximum sample jump, maximum first-difference jump and non-finite sample count. Non-finite frames are zeroed before returning from the device callback; monitoring uses lock-free counters and no logging or allocation.
