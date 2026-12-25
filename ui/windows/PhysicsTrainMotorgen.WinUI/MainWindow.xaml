@@ -75,6 +75,7 @@
                                 <TextBlock Text="PWMモード"/>
                                 <TextBlock x:Name="PwmModeValue" Text="非同期PWM" FontSize="24" FontWeight="SemiBold"/>
                                 <TextBlock x:Name="CarrierValue" Text="キャリア: 900 Hz" Opacity="0.7"/>
+                                <TextBlock x:Name="FluxValue" Text="磁束: 0 Wb" Opacity="0.7"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -127,7 +128,11 @@
                         <TextBlock x:Name="CallbackMax" Text="最大コールバック時間: 0 ns"/>
                         <TextBlock x:Name="UnderrunValue" Text="アンダーラン: 0 frames"/>
                         <TextBlock x:Name="OverrunValue" Text="オーバーラン: 0 frames"/>
-                        <TextBlock Text="音声波形の連続性・ループバックPCM比較は別途検証が必要です。" TextWrapping="Wrap" Opacity="0.7"/>
+                        <TextBlock x:Name="PcmPeakValue" Text="PCM peak: 0"/>
+                        <TextBlock x:Name="PcmRmsValue" Text="PCM RMS: 0"/>
+                        <TextBlock x:Name="PcmJumpValue" Text="最大サンプル差: 0 / 最大差分変化: 0" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="PcmNonFiniteValue" Text="非有限サンプル: 0"/>
+                        <TextBlock Text="値は10ms生成ブロック単位。デバイス出力・ループバック比較は別途必要です。" TextWrapping="Wrap" Opacity="0.7"/>
                     </StackPanel>
                 </Grid>
             </StackPanel>
