@@ -36,6 +36,8 @@ private:
         double target_right_amplitude{0.0};
         double target_frequency_hz{0.0};
         double target_frequency_slope_hz_per_second{0.0};
+        std::uint64_t inactive_frames{0};
+        bool initialized{false};
         bool present{false};
     };
     std::uint32_t sample_rate_hz_;
