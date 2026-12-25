@@ -132,7 +132,9 @@
                         <TextBlock x:Name="PcmPeakValue" Text="PCM peak: 0"/>
                         <TextBlock x:Name="PcmRmsValue" Text="PCM RMS: 0"/>
                         <TextBlock x:Name="PcmJumpValue" Text="最大サンプル差: 0 / 最大差分変化: 0" TextWrapping="Wrap"/>
-                        <TextBlock x:Name="PcmNonFiniteValue" Text="生成側 非有限サンプル: 0"/>\n                        <TextBlock x:Name="CallbackJumpValue" Text="コールバック最大サンプル差: 0 / 最大差分変化: 0" TextWrapping="Wrap"/>\n                        <TextBlock x:Name="CallbackNonFiniteValue" Text="出力側 非有限サンプル: 0"/>
+                        <TextBlock x:Name="PcmNonFiniteValue" Text="生成側 非有限サンプル: 0"/>
+                        <TextBlock x:Name="CallbackJumpValue" Text="コールバック最大サンプル差: 0 / 最大差分変化: 0" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="CallbackNonFiniteValue" Text="出力側 非有限サンプル: 0"/>
                         <TextBlock Text="値は10ms生成ブロック単位。デバイス出力・ループバック比較は別途必要です。" TextWrapping="Wrap" Opacity="0.7"/>
                     </StackPanel>
                 </Grid>
