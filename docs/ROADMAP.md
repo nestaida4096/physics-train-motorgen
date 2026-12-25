@@ -412,3 +412,5 @@ The integration slice passed the Ubuntu and Windows core builds/tests and the Wi
 - Disabled the deprecated local HTTP/browser GUI by default. The portable core/CLI and WinUI 3 native desktop target are independent; the old web GUI is available only through an explicit legacy build option.
 
 The PCM diagnostics are producer-side block measurements, not device loopback captures. The real-time sound path still consumes the frequency-domain acoustic model; the new streaming renderer fixes oscillator phase resets and exposes continuity metrics, but does not yet replace the spectral source model with gate-event-derived motor-current ripple.
+
+- Follow-up integration correction: the native bridge now converts streaming PCM frames to the existing ring-buffer frame type before enqueueing; the first CI attempt caught this compile-time mismatch. A fresh full CI run is still required.
