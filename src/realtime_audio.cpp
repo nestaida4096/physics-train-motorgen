@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <stdexcept>
 #include <string>
 
@@ -20,6 +21,45 @@ void crossfade_stereo_frames(const StereoFrame* previous, const StereoFrame* nex
         output[i].left = previous[i].left * inverse + next[i].left * alpha;
         output[i].right = previous[i].right * inverse + next[i].right * alpha;
     }
+}
+
+
+void PcmContinuityMonitor::process(StereoFrame* frames, std::size_t count) noexcept {
+    if (frames == nullptr) return;
+    const auto update_max = [](std::atomic<std::uint64_t>& target, double value) {
+        const auto scaled = static_cast<std::uint64_t>(std::max(0.0, std::min(value, 1.0e6)) * 1.0e9);
+        auto previous = target.load(std::memory_order_relaxed);
+        while (scaled > previous && !target.compare_exchange_weak(
+            previous, scaled, std::memory_order_relaxed, std::memory_order_relaxed)) {}
+    };
+    for (std::size_t i = 0; i < count; ++i) {
+        if (!std::isfinite(frames[i].left) || !std::isfinite(frames[i].right)) {
+            non_finite_samples_.fetch_add(1U, std::memory_order_relaxed);
+            frames[i] = {};
+        }
+        const double left_delta = static_cast<double>(frames[i].left) - previous_.left;
+        const double right_delta = static_cast<double>(frames[i].right) - previous_.right;
+        if (has_previous_) {
+            update_max(max_sample_jump_scaled_, std::max(std::abs(left_delta), std::abs(right_delta)));
+            update_max(max_delta_jump_scaled_, std::max(
+                std::abs(left_delta - previous_left_delta_),
+                std::abs(right_delta - previous_right_delta_)));
+        }
+        previous_ = frames[i];
+        previous_left_delta_ = left_delta;
+        previous_right_delta_ = right_delta;
+        has_previous_ = true;
+    }
+}
+
+double PcmContinuityMonitor::max_sample_jump() const noexcept {
+    return static_cast<double>(max_sample_jump_scaled_.load(std::memory_order_relaxed)) / 1.0e9;
+}
+double PcmContinuityMonitor::max_delta_jump() const noexcept {
+    return static_cast<double>(max_delta_jump_scaled_.load(std::memory_order_relaxed)) / 1.0e9;
+}
+std::uint64_t PcmContinuityMonitor::non_finite_samples() const noexcept {
+    return non_finite_samples_.load(std::memory_order_relaxed);
 }
 
 SpscAudioRingBuffer::SpscAudioRingBuffer(std::size_t capacity_frames)
@@ -84,7 +124,9 @@ struct RealtimeAudioDevice::Impl {
     static void callback(ma_device* device, void* output, const void*, ma_uint32 frame_count) {
         auto* self = static_cast<Impl*>(device->pUserData);
         const auto begin = std::chrono::steady_clock::now();
-        (void)self->ring.consume(static_cast<StereoFrame*>(output), frame_count);
+        auto* frames = static_cast<StereoFrame*>(output);
+        (void)self->ring.consume(frames, frame_count);
+        self->continuity.process(frames, frame_count);
         const auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(
             std::chrono::steady_clock::now() - begin).count();
         const auto duration = elapsed > 0 ? static_cast<std::uint64_t>(elapsed) : 0U;
@@ -99,6 +141,7 @@ struct RealtimeAudioDevice::Impl {
     ma_device device{};
     std::atomic<std::uint64_t> callback_count{0};
     std::atomic<std::uint64_t> max_callback_time_ns{0};
+    PcmContinuityMonitor continuity;
     bool initialized{false};
     bool started{false};
 };
@@ -142,6 +185,15 @@ std::uint64_t RealtimeAudioDevice::callback_count() const noexcept {
 }
 std::uint64_t RealtimeAudioDevice::max_callback_time_ns() const noexcept {
     return impl_ ? impl_->max_callback_time_ns.load(std::memory_order_relaxed) : 0U;
+}
+double RealtimeAudioDevice::callback_output_max_sample_jump() const noexcept {
+    return impl_ ? impl_->continuity.max_sample_jump() : 0.0;
+}
+double RealtimeAudioDevice::callback_output_max_delta_jump() const noexcept {
+    return impl_ ? impl_->continuity.max_delta_jump() : 0.0;
+}
+std::uint64_t RealtimeAudioDevice::callback_output_non_finite_samples() const noexcept {
+    return impl_ ? impl_->continuity.non_finite_samples() : 0U;
 }
 
 } // namespace ptm
