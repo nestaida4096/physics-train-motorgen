@@ -234,10 +234,15 @@ public sealed partial class MainWindow : Window
             _ => "不明"
         };
         CarrierValue.Text = $"キャリア: {s.CarrierFrequencyHz:F1} Hz";
+        FluxValue.Text = $"磁束: {s.FluxWb:F4} Wb";
         AudioState.Text = s.Running != 0 ? "状態: 再生中" : "状態: 停止";
         CallbackCount.Text = $"コールバック数: {s.Callbacks:N0}";
         CallbackMax.Text = $"最大コールバック時間: {s.CallbackMaxNs:N0} ns";
         UnderrunValue.Text = $"アンダーラン: {s.UnderrunFrames:N0} frames";
         OverrunValue.Text = $"オーバーラン: {s.OverrunFrames:N0} frames";
+        PcmPeakValue.Text = $"PCM peak: {s.PcmPeak:F6}";
+        PcmRmsValue.Text = $"PCM RMS: {s.PcmRms:F6}";
+        PcmJumpValue.Text = $"最大サンプル差: {s.PcmMaxSampleJump:F6} / 最大差分変化: {s.PcmMaxDeltaJump:F6}";
+        PcmNonFiniteValue.Text = $"非有限サンプル: {s.PcmNonFiniteSamples:N0}";
     }
 }
