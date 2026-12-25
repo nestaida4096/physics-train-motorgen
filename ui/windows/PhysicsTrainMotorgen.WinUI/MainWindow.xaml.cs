@@ -102,7 +102,7 @@ public sealed partial class MainWindow : Window
     }
 
 
-    private void UpdatePwmPreview()
+    private void PwmInput_TextChanged(object sender, TextChangedEventArgs e) => UpdatePwmPreview();\n\n    private void UpdatePwmPreview()
     {
         if (!double.TryParse(AsyncThreshold.Text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var a) ||
             !double.TryParse(OnePulseThreshold.Text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var b) ||
@@ -208,7 +208,7 @@ public sealed partial class MainWindow : Window
                 throw new InvalidOperationException(NativeEngine.LastError());
             var scheduleJson = JsonSerializer.Serialize(new
             {
-                asynchronous_to_synchronous_hz = a,
+                schema_version = 1,\n                asynchronous_to_synchronous_hz = a,
                 synchronous_to_one_pulse_hz = b,
                 hysteresis_hz = h,
                 asynchronous_carrier_hz = carrier,
