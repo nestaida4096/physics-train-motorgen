@@ -263,6 +263,6 @@ public sealed partial class MainWindow : Window
         PcmPeakValue.Text = $"PCM peak: {s.PcmPeak:F6}";
         PcmRmsValue.Text = $"PCM RMS: {s.PcmRms:F6}";
         PcmJumpValue.Text = $"最大サンプル差: {s.PcmMaxSampleJump:F6} / 最大差分変化: {s.PcmMaxDeltaJump:F6}";
-        PcmNonFiniteValue.Text = $"非有限サンプル: {s.PcmNonFiniteSamples:N0}";
+        PcmNonFiniteValue.Text = $"生成側 非有限サンプル: {s.PcmNonFiniteSamples:N0}";\n        CallbackJumpValue.Text = $"コールバック最大サンプル差: {s.CallbackOutputMaxSampleJump:F6} / 最大差分変化: {s.CallbackOutputMaxDeltaJump:F6}";\n        CallbackNonFiniteValue.Text = $"出力側 非有限サンプル: {s.CallbackOutputNonFiniteSamples:N0}";
     }
 }
